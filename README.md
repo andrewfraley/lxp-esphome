@@ -111,6 +111,13 @@ Here it is in a 12000XP (left, using its 12V/GND quick-connectors) and an 18kPV 
   <img src="images/example-18kpv.jpg" alt="ATOM and TAIL485 wired into an EG4 18kPV" width="45%">
 </p>
 
+On a 12000XP, the black cable here is in the RJ45 jack that works for RS485.  The white cable is the battery's, in
+BAT COM:
+
+<p>
+  <img src="images/example-12000xp-rj45.jpg" alt="The five RJ45 jacks in an EG4 12000XP, with a black cable in the upper-left one" width="45%">
+</p>
+
 ### 4. Open it
 
 * **In a browser:** open the device's address, for example `http://18kpv.local`.  It asks for your
