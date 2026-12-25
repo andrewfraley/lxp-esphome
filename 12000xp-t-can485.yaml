@@ -1,7 +1,7 @@
 # EG4 12000XP on a LilyGo T-CAN485, read-only.  Build this file instead of dongle.yaml:
 #   esphome run 12000xp-t-can485.yaml
 # Only what differs from dongle.yaml goes here; anything left out keeps its default there.
-# Compiles, but not yet tested on an inverter.
+# Tested on a 12000XP, 2026-12-25.
 
 substitutions:
   model: 12000xp
