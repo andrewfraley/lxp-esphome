@@ -1,0 +1,31 @@
+# EG4 12000XP on a LilyGo T-CAN485, read-only.  Build this file instead of dongle.yaml:
+#   esphome run 12000xp-t-can485.yaml
+# Only what differs from dongle.yaml goes here; anything left out keeps its default there.
+# Compiles, but not yet tested on an inverter.
+
+substitutions:
+  model: 12000xp
+  hardware: lilygo-t-can485
+  # With both of these set this way, nothing is ever written to the inverter.
+  settings_read_only: true
+  sync_inverter_clock: false
+  telemetry_interval: 15s
+  web_interface: false
+
+packages:
+  dongle: !include dongle.yaml
+
+# If the RS485 link drops, make grid frequency unknown after 45s (three missed reads) instead of
+# holding the last value, so automations can tell a lost link from a grid outage.
+sensor:
+  - id: !extend Fac
+    filters:
+      - timeout: 45s
+
+# With no Wi-Fi, just keep retrying: no fallback hotspot, no setup page, and no reboot every
+# 15 minutes.  New Wi-Fi details therefore have to be flashed over USB.
+wifi:
+  ap: !remove
+  reboot_timeout: 0s
+
+captive_portal: !remove
