@@ -1,0 +1,45 @@
+# Example: the dongle on a LilyGo T-CAN485, a plain ESP32 board with RS485 built in.
+#
+# To use it, from the top folder of this repo:
+#   1. cp examples/dongle-t-can485.yaml .       (git ignores the copy)
+#   2. Copy secrets.yaml.example to secrets.yaml and fill it in.
+#   3. Set your inverter's model below.
+#   4. esphome run dongle-t-can485.yaml         (over USB the first time)
+#
+# Only what differs from dongle.yaml goes here.  Anything else you can set is explained there: copy
+# the line into substitutions below.
+#
+# Wiring: the RS485 terminal is marked A, GND, B.  A and B go to the inverter's RS485 A and B, which
+# the README describes.  Power goes to the board's own power terminal, 12 V at most: measure yours
+# first.  Disconnect it before plugging in USB.
+
+substitutions:
+  # 18kpv, 12000xp, 6000xp, xr60 or gridboss.  See dongle.yaml for the experimental ones.
+  model: 12000xp
+  hardware: lilygo-t-can485
+
+  # Starts out read-only: with both of these set this way, nothing is ever written to the inverter.
+  # To change settings from Home Assistant or the web page, set settings_read_only to false.
+  settings_read_only: true
+  sync_inverter_clock: false
+
+  # The name on your network and in Home Assistant.  Left out, both are the model's.
+  #name: garage-inverter
+  #friendly_name: Garage inverter
+
+packages:
+  dongle: !include dongle.yaml
+
+# Optional: if the RS485 link drops, make grid frequency unknown instead of keeping its last value,
+# so an automation can tell a lost link from a grid outage.  Use about three times telemetry_interval.
+#sensor:
+#  - id: !extend Fac
+#    filters:
+#      - timeout: 180s
+
+# Optional: with no Wi-Fi, keep retrying, with no fallback hotspot and no reboot.  New Wi-Fi details
+# then have to be flashed.
+#wifi:
+#  ap: !remove
+#  reboot_timeout: 0s
+#captive_portal: !remove
