@@ -85,9 +85,17 @@ Later changes can be flashed over Wi-Fi with the same command.
 1. Connect 12V/GND from the TAIL485 to 12V/GND quick-connectors on the inverter.
 1. Connect A/B from the TAIL485 to the inverter's RS485 A/B:
     * **18kPV:** use the clearly marked RS485 terminals.
-    * **12000XP:** find the 4-pin connector that routes out to the external HDMI dongle port, and unplug
-      it.  Its black and white wires go to A/B on the TAIL485.  Confirm the pinout on your own unit
-      before you connect anything, as the wire colors could differ.
+    * **12000XP:** use either of these, not both.  They appear to share one RS485 bus with EG4's dongle, so
+      unplug the dongle whichever you use.  Confirm the pinout on your own unit before you connect
+      anything, as it could differ.
+        * **The 4-pin connector** that routes out to the external HDMI dongle port: unplug it.  Its black
+          and white wires go to A/B on the TAIL485.
+        * **The upper-left RJ45 jack** of the five behind the inverter's cover: pin 8 goes to A and pin 7
+          to B.  Tested on a 12000XP, and [SolarAssistant documents](https://solar-assistant.io/help/inverters/eg4/IV-12000-XP-IN/rs485)
+          the same pins.  It's the left one of the top two, directly above the left Parallel jack.  It had no
+          label on the unit we tested, but may be marked CT, CT1 or MPP485 on others.  You can cut one end
+          off an Ethernet cable: with T568B wiring, pin 8 is solid brown and pin 7 is white/brown.  Insulate
+          the other six wires, and don't use the BAT COM or Parallel jacks in the bottom row.
     * **6000XP:** use marked RS485 terminals if yours has them.  Otherwise, confirm the pinout
       first, and don't rely on the 12000XP's wire colors.
     * **XR 60:** we haven't confirmed which port or pins to use, or tried it.  Check your unit's manual
