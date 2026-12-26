@@ -94,9 +94,11 @@ sensor:
     accuracy_decimals: 0
   - platform: modbus_controller
     modbus_controller_id: inverter_1
-    # what: One 16-bit counter of the DSP's hardware over-current (cycle-by-cycle) trips, raw, no
-    #       unit, wraps at 65535. The grid on/off count printed next to it on the LCD is IR 14.
+    # what: How many times the hardware over-current protection has cut the power stage's output since
+    #       the DSP started: at most one per 50 µs PWM period, so a long over-current adds many. Wraps
+    #       at 65535. The grid on/off count printed next to it on the LCD is IR 14.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md#18kpv
+    #  via: lxp-firmware/docs/68-ocp-trip-counter.md
     # note: The count is IR 67 before FAAB-26xx and IR 151 from there on, so the firmware (HR 9 high
     #       byte) picks the register
     # note: From FAAB-26xx on, IR 67 is a battery temperature that most lithium batteries never fill:

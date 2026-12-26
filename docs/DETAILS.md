@@ -68,6 +68,12 @@ section, where its 18kPV rating is.  The rules above apply, plus:
 * The 18kPV answers IR 186-499 with zeros and IR 500+ with an exception, so nothing reads there.
 * Load power and energy are the inverter's own: `Pload` (IR 170) and `Eload_day` / `Eload_all`
   (IR 171-173).  `Pload_home` (IR 114) is the LCD home page's load figure.
+* *Over-current count* (`OcpCount`) moved between firmware versions.  It is IR 67 up to FAAB-25xx and
+  IR 151 from FAAB-26xx on, so the config reads the version from HR 9 and picks the register.  From
+  FAAB-26xx on, IR 67 is a battery temperature that reads a constant 5 (0.5 °C) with most lithium
+  batteries.  It isn't published, as it's rated medium; *Battery cell temperature maximum* and
+  *minimum* (IR 103-104) are the ones to use.  The count adds up trips, not separate faults, so one
+  long over-current can add thousands.  It starts again at 0 when the inverter's DSP restarts.
 * `GenPower` (IR 123) and `Paccouple` (IR 153) are the generator and AC-couple powers the LCD
   home page shows.  `Paccouple` still needs a test on a real AC-coupled unit.
 * The IR 0 texts in `State_human` come from the DSP firmware and the Modbus PDF, as the LCD shows only
