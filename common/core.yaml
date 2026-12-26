@@ -112,7 +112,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.02"
+    version: "1.03"
   on_boot:
     priority: -100
     then:
@@ -397,8 +397,8 @@ sensor:
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md#18kpv
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md#6000xp
-  # note: Only FWVersion_calc uses it. The version bytes have no entities of their own (MAPPING.md
-  #       rule 9)
+  # note: For FWVersion_calc, and for entities whose register changed with the firmware (OcpCount,
+  #       MaxGridInputPower). The version bytes have no entities of their own (MAPPING.md rule 9)
   - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr009_internal, name: 'HR 9 internal', internal: true, register_type: holding, address: 9, value_type: U_WORD, accuracy_decimals: 0}
   # what: Internal copy of the whole HR 10 word, as a template source (Cntl Ver, FWVer).
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md

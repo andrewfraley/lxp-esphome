@@ -245,7 +245,8 @@ Each rule is marked:
    different models, the analysis has one row per meaning (its `models` column
    says which model each applies to): use the name on the row for that model. On
    the 18kPV, IR 13 is `NoDisChgReason` and not `VacS`, IR 14 `GridOnOffCount`,
-   IR 21/22 `ExitReason1`/`ExitReason2` and IR 67 `OcpCount`. The same quantity
+   IR 21/22 `ExitReason1`/`ExitReason2` and IR 67 `OcpCount` (IR 151 from
+   FAAB-26xx on). The same quantity
    keeps one ID even at another address: IR 140/141 on the 18kPV are
    `VgridL1N`/`VgridL2N`, like IR 193/194 on the others (rule 4a). A name that
    joins two bytes splits between them: IR 145 `StatusPre_SubStatus` is
