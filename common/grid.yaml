@@ -391,6 +391,7 @@ number:
     #       high but waits for the owner (docs/UNPUBLISHED.md)
     # note: 6000XP: Published by user override (high): its panel shows it (setting 35), but its manual
     #       doesn't describe it
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: MaxGridInputPower
     name: 'Import from grid power limit'
     internal: ${MaxGridInputPower_internal}
@@ -406,6 +407,11 @@ number:
     max_value: ${MaxGridInputPower_max}
     step: 0.1
     lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
       // x is the register itself: whole W or 0.1 kW, depending on the firmware.
       if (std::isnan(id(hr009_internal).state)) return NAN;
       const int firmware = (int) id(hr009_internal).state >> 8;

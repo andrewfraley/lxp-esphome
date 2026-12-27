@@ -379,6 +379,7 @@ number:
     # note: Other ESPHome projects may have labeled this generator_charge_current,
     #       generator_charge_current_actual, max_gen_charge_current or hold_max_gen_charge_current
     # note: 18kPV: 250 A is the manual's maximum battery charge current (v2.7.6 spec table, p.2)
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: MaxGenChgBatCurr
     name: 'Generator charge current limit'
     icon: mdi:engine
@@ -392,6 +393,13 @@ number:
     min_value: ${MaxGenChgBatCurr_min}
     max_value: ${MaxGenChgBatCurr_max}
     step: 1
+    lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x));
       item->publish_state(x);

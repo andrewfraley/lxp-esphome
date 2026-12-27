@@ -48,6 +48,7 @@ number:
     #       here is 0.1 kW, not percent
     # note: Unit is 0.1 kW on the 18kPV (the PDF says %); the factory caps it at the rated power
     #       (12.0 kW for model code 6).
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: ForcedDischgPowerCMD
     name: 'Forced discharge power limit'
     icon: mdi:battery-arrow-down
@@ -62,6 +63,13 @@ number:
     max_value: ${ForcedDischgPowerCMD_max}
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);

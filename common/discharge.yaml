@@ -40,8 +40,9 @@ number:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#xr-60
     # note: Other ESPHome projects may have labeled this discharge_current_limit
-    # note: 6000XP: the 10 A minimum is the v1.7.3 manual's. Its 140 A top is above what the
-    #       inverter takes, and v1.6.3 and the Lux manual give 110 A
+    # note: 6000XP: the 10 A minimum is the v1.7.3 manual's. Its 140 A top is what
+    #       the firmware takes with the larger ratings; the others stop at 110 A, as in v1.6.3 and the Lux manual
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: DischgCurr
     name: 'Battery discharge current limit'
     icon: mdi:battery-arrow-down
@@ -55,6 +56,13 @@ number:
     min_value: ${DischgCurr_min}
     max_value: ${DischgCurr_max}
     step: 1
+    lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x));
       item->publish_state(x);

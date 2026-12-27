@@ -64,6 +64,8 @@ cross-checked it against the manual, the protocol PDF and the Monitor Center.  [
 
 * Before ceaa-07xx, *System charge voltage limit* (HR 228) **isn't written**: that firmware would store a limit
   of a few volts, and a lithium battery would stop charging.
+* From ceaa-07xx, the inverter takes battery charge and discharge currents up to 180 A with a rating of 7.5 kW and 230 A
+  with 10 kW, and the ranges here follow that.  Otherwise, and in parallel, they go to 250 A.
 * Before ceaa-07xx, *Battery SOH* is unknown, the smart load entities read 0, and *Generator cool-down time* and
   the two recovery margins can't be set.
 * *Import from grid power limit* and the two recovery margins do nothing before inverter firmware ceaa-xx09.
@@ -138,10 +140,15 @@ section, where its 18kPV rating is.  The rules above apply, plus:
     from FAAB-1Fxx, and *VDE 0126* isn't from FAAB-27xx, as the inverter no longer has them at that number.
 * *CT ratio* also has 4000:1 and 6000:1 from inverter firmware FAAB-xx1F.  We found those in the firmware, and
   nobody has tried them.
-* **These lists settle a few seconds after the dongle starts**, once it has read the inverter.  Home Assistant only
+* The grid connect and trip voltages offer only the side of the nominal voltage that your inverter takes: with 240/120 V,
+  the low limits go up to 239.9 V and the high ones start at 240.1 V.  With 208/120 V that is 207.9 and 208.1 V, and
+  on other than US units always 229.9 and 230.1 V.  From FAAB-23xx, the connect frequencies follow 50 or 60 Hz in the same way.
+* The power limits of AC charge, PV charge priority and forced discharge go up to the inverter's rated power, and
+  before FAAB-1Exx the battery current limits follow the rating too.
+* **These lists and ranges settle a few seconds after the dongle starts**, once it has read the inverter.  Home Assistant only
   asks for them when it connects, so if it was faster, the dongle drops the connection once and everything is
   unavailable for a moment.  A web page that was open needs a reload.  Until the inverter answers, the full list
-  shows and nothing in it can be chosen.
+  shows and nothing in it can be chosen, and the ranges are the widest of any inverter.
 * From FAAB-18xx on, setting the EPS and grid frequency reloads the grid frequency limits and times.
 * From FAAB-20xx on, charging and discharging by voltage or SOC are tied: changing one changes the other.
 * `E028` up to inverter firmware FAAB-xx25 and `W015` from FAAB-xx26 are the same thing: the units of a parallel
@@ -184,7 +191,8 @@ section, where its 6000XP rating is.  The rules above apply, plus:
 * *Generator L1-N voltage* / *Generator L2-N voltage* (IR 195/196) are the LCD's Gen1/Gen2 pages.
 * *Battery protocol (raw)* is a number: none of the brand values is proven on the 6000XP.
 * Write ranges are the narrower of what the 6000XP manual says and what the factory accepts (e.g. charge
-  current 0-110 A, *Import from grid power limit* to 8.0 kW, *AC charge start voltage* to 52 V).
+  current 0-110 A, or to 125 A with the larger ratings, *Import from grid power limit* to 8.0 or 9.0 kW, *AC charge
+  start voltage* to 52 V).
 * There is no *Grid connect delay* or *Grid reconnect delay* (HR 23/24, user override, also not on the
   12000XP): this firmware saves them but its DSP ignores them.
 * **Older firmware:** on ccaa-xx10xx, *System charge voltage limit* (HR 228) **isn't written**: that firmware

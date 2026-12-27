@@ -111,6 +111,7 @@ packages:
 
 esphome:
   includes:
+    - ${webui_common_dir}/number_range.h
     - ${webui_common_dir}/select_list.h
   # OTA encryption: {} taking the api key needs a recent ESPHome.
   min_version: 2026.12.0
@@ -120,7 +121,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.10"
+    version: "1.11"
   on_boot:
     priority: -100
     then:
@@ -267,8 +268,8 @@ script:
           if (std::isnan(id(hr009_internal).state)) ESP_LOGW("lxp", "HR %d not written: HR 9 not read yet", reg);
           else ESP_LOGW("lxp", "HR %d not written: this inverter firmware doesn't have it", reg);
       - script.execute: refused_refresh
-  # A select's options have changed (select_list.h).  Home Assistant asks for them only when it connects, so
-  # drop the connection: it's back within seconds.  The delay is for several selects in one read.
+  # A select's options (select_list.h) or a number's range (number_range.h) has changed.  Home Assistant asks for them
+  # only when it connects, so drop the connection: it's back within seconds.  The delay is for several in one read.
   - id: relist
     mode: restart
     then:

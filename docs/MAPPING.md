@@ -1080,7 +1080,11 @@ and what to do depends on the kind:
 - **A select has other options:** offer only what the inverter takes, with `common/select_list.h`. *Grid
   regulation profile* is an example. Its `optionsmap` holds places in the list rather than the register's
   numbers, so the lambda never returns `{}`.
-- **A range or a default changed:** nothing. The inverter refuses what it can't take, and the read after the
+- **A range follows the inverter's rating or its grid** (user decision 2026-12): the YAML has the widest range that rule 12
+  allows, and the number's lambda narrows it to what this inverter takes, with `common/number_range.h`. The battery
+  current limits and the grid voltage limits are examples. A register that the limit depends on needs an
+  `hrNNN_internal` copy, and if it is read after the number, a change of it has to run `hold_refresh`.
+- **Any other range or a default changed:** nothing. The inverter refuses what it can't take, and the read after the
   write shows what it kept.
 
 The communication firmware is the high byte of HR 9 (`hr009_internal`), and the inverter (DSP) firmware the low
@@ -1092,6 +1096,7 @@ byte of HR 10 (`hr010_internal`). Until they are read, the entity is unknown and
 The YAMLs were last brought in line with lxp-firmware `main` at:
 
     analysis-base: 490bf03
+    ahead of base: 4e4ce39 (the ranges that follow the rating and the grid)
 
 That is the commit whose `fields.md` and per-register docs the YAMLs match.
 If later commits are applied out of turn, list them on an `ahead of base:` line

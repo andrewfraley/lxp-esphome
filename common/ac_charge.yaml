@@ -90,6 +90,7 @@ number:
     #       (12.0 kW for model code 6).
     # note: Published on the 18kPV and XR 60. Internal on the 12000XP, where the unit is not proven, and
     #       on the 6000XP, which stores the value but never uses it. The range here is the 18kPV's
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: ACChgPowerCMD
     name: 'AC charge power limit'
     icon: mdi:battery-charging-high
@@ -105,6 +106,13 @@ number:
     max_value: ${ACChgPowerCMD_max}
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);
@@ -261,6 +269,7 @@ number:
     #       in its portal text (p.65)
     # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, which does not serve HR 168
     #       (it reads 0)
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: ACChgBatCurrent
     name: 'AC charge current limit'
     icon: mdi:battery-charging-high
@@ -275,6 +284,13 @@ number:
     min_value: 0  # manual says 0, firmware enforces 0
     max_value: ${ACChgBatCurrent_max}
     step: 1
+    lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x));
       item->publish_state(x);

@@ -37,6 +37,9 @@ substitutions:
   name: xr60
   friendly_name: XR 60
 
+  # Whose limits the ranges follow (../common/number_range.h).
+  range_model: XR60
+
   # The groups of entities (../common/) that it has.
   supports_inverter_core: true
   supports_status: true
@@ -161,7 +164,7 @@ substitutions:
   ACChgEndVolt_min: 80  # manual silent, firmware enforces 80
   ACChgStartSOC_min: 0  # manual silent, firmware enforces 0
   ACChgBatCurrent_max: 250  # internal here; not a proven range
-  ACChgPowerCMD_max: 16.5  # manual silent, firmware enforces 16.5
+  ACChgPowerCMD_max: 16.5  # manual silent, firmware enforces 16.5 at most
   ACChgEndVolt_max: 118  # manual silent, firmware enforces 118
 
   # AC couple (../common/ac_couple.yaml).
@@ -189,12 +192,12 @@ substitutions:
   webui_generator_power: GenPower
 
   # PV charge priority (../common/pv_charge_priority.yaml).
-  ChgFirstPowerCMD_max: 16  # manual silent, firmware enforces 16.5, EG4's app says 16
+  ChgFirstPowerCMD_max: 16  # manual silent, firmware enforces 16.5 at most, EG4's app says 16
   PVChgFirstStopVolt_min: 80  # manual silent, firmware enforces 80
   PVChgFirstStopVolt_max: 118  # manual silent, firmware enforces 118
 
   # Forced discharge (../common/forced_discharge.yaml).
-  ForcedDischgPowerCMD_max: 16  # manual silent, firmware enforces 16.5, EG4's app says 16
+  ForcedDischgPowerCMD_max: 16  # manual silent, firmware enforces 16.5 at most, EG4's app says 16
   ForcedDischgStopVolt_min: 75  # manual silent, firmware enforces 75
   ForcedDischgStopVolt_max: 115  # manual silent, firmware enforces 118, EG4's site says 115
 

@@ -44,6 +44,9 @@ substitutions:
   # Any device (../common/core.yaml).
   SN_internal: false
 
+  # Whose limits the ranges follow (../common/number_range.h).
+  range_model: M18KPV
+
   # The groups of entities (../common/) that it has.
   supports_inverter_core: true
   supports_status: true
@@ -77,7 +80,7 @@ substitutions:
   FunctionEn1_ubChgLastEn_internal: false
   ChargeVoltRef_holding_min: 50  # manual silent, firmware enforces 50
   ChargeVoltRef_holding_max: 59  # manual silent, firmware enforces 59
-  ChargeCurr_max: 250  # manual says 250, firmware enforces 250
+  ChargeCurr_max: 250  # manual says 250, firmware enforces 250 at most
   FloatChargeVolt_min: 50  # manual silent, firmware enforces 50
   FloatChargeVolt_max: 59  # manual silent, firmware enforces 59
   SystemChargeVoltLimit_min: 40  # manual silent, firmware enforces 40
@@ -107,7 +110,7 @@ substitutions:
   VbatStartDerating_internal: false
   CutVoltForDischg_max: 52  # manual says 52, firmware enforces 56
   DischgCurr_min: 0  # manual says 0, firmware enforces 0
-  DischgCurr_max: 250  # manual says 250, firmware enforces 250
+  DischgCurr_max: 250  # manual says 250, firmware enforces 250 at most
   EOD_min: 0  # manual says 0, firmware enforces 0
   EOD_max: 90  # manual says 90, firmware enforces 90
   SOCLowLimitForEPSDischg_max: 90  # manual says 90, firmware enforces 90
@@ -195,7 +198,7 @@ substitutions:
   ACChgEndVolt_min: 42  # manual says 42, firmware enforces 42
   ACChgStartSOC_min: 0  # manual says 0, firmware enforces 0
   ACChgBatCurrent_max: 250  # internal here; not a proven range
-  ACChgPowerCMD_max: 12  # manual says 25.5, firmware enforces 12
+  ACChgPowerCMD_max: 12  # manual says 25.5, firmware enforces 12 at most, by rating
   ACChgEndVolt_max: 59  # manual says 59, firmware enforces 59
 
   # AC couple (../common/ac_couple.yaml).
@@ -225,12 +228,12 @@ substitutions:
   webui_generator_power: GenPower
 
   # PV charge priority (../common/pv_charge_priority.yaml).
-  ChgFirstPowerCMD_max: 12  # manual says 25.5, firmware enforces 12
+  ChgFirstPowerCMD_max: 12  # manual says 25.5, firmware enforces 12 at most, by rating
   PVChgFirstStopVolt_min: 48  # manual says 48, firmware enforces 48
   PVChgFirstStopVolt_max: 59  # manual says 59, firmware enforces 59
 
   # Forced discharge (../common/forced_discharge.yaml).
-  ForcedDischgPowerCMD_max: 12  # manual says 25.5, firmware enforces 12
+  ForcedDischgPowerCMD_max: 12  # manual says 25.5, firmware enforces 12 at most, by rating
   ForcedDischgStopVolt_min: 40  # manual says 40, firmware enforces 40
   ForcedDischgStopVolt_max: 56  # manual says 56, firmware enforces 56
 
