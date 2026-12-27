@@ -8,7 +8,7 @@ python3 tools/dongle_data.py --esphome ../lxp-esphome
 ```
 
 A *rated high but isn't published* line that isn't explained here is new and needs a decision.  Last
-checked against lxp-firmware `d6dab1a`.
+checked against lxp-firmware `d7c9390`.
 
 ## Waiting for the owner
 

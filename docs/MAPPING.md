@@ -1091,7 +1091,7 @@ byte of HR 10 (`hr010_internal`). Until they are read, the entity is unknown and
 
 The YAMLs were last brought in line with lxp-firmware `main` at:
 
-    analysis-base: d6dab1a
+    analysis-base: d7c9390
 
 That is the commit whose `fields.md` and per-register docs the YAMLs match.
 If later commits are applied out of turn, list them on an `ahead of base:` line
@@ -1253,10 +1253,11 @@ Fields rated high or very high that a model doesn't publish are in
   (rule 12, owner decision 2026-12).
 - **Consistency pass over the names** (2026-12, owner decision): the names in rule 7b
   and the fault texts in rule 23 are the result; older names in the entries above are
-  history. Also settled there: 18kPV IR 170 is *Load power without EPS*, the 18kPV's *AC
-  charge wait for start threshold* says what the switch does, *EPS* is used rather than
+  history. Also settled there: 18kPV IR 170 is *Load power without EPS*, *EPS* is used rather than
   *off-grid* for the backup output, and *Clear PV arc fault* is a button. It clears its
   own bit after 30 s, as the 18kPV would keep it set until a restart.
+- **18kPV *AC charge timing*** (2026-12, owner decision): one select for HR 120 bits 1-3. It takes the place
+  of the switch *AC charge wait for start threshold*, which had no room for the third choice that FAAB-20xx added.
 - **HR 203 option names** (2026-12, owner decision): the *Grid regulation profile* options
   spell out the firmware's names and add the place (*California Rule 21*, not
   *USA(rule21)*). The places are general knowledge, not from the firmware.

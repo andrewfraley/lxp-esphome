@@ -812,6 +812,8 @@ number:
     12000xp, 6000xp: {"name": "CT power offset", "icon": "mdi:current-ac", "category": "config", "class": "power", "unit": "W", "range": "-199 to 199, step 1", "register": "HR 119"}
     18kpv, xr60: {"name": "CT power offset", "icon": "mdi:current-ac", "category": "config", "class": "power", "unit": "W", "range": "-1000 to 1000, step 1", "register": "HR 119"}
 select:
+  ACChargeWaitForStart:
+    18kpv: {"name": "AC charge timing", "icon": "mdi:battery-charging-high", "category": "config", "options": {"Time windows": 0, "Start threshold": 1, "Time windows and start threshold": 2}, "register": "HR 120"}
   ACChgOperatingMode:
     18kpv: {"name": "AC charge based on", "icon": "mdi:battery-charging-high", "category": "config", "options": {"SOC": 0, "Voltage": 1}, "register": "HR 179"}
     gridboss: {"name": "Generator and AC couple thresholds", "icon": "mdi:battery-charging-high", "category": "config", "options": {"SOC": 0, "Voltage": 1}, "register": "HR 179"}
@@ -863,8 +865,6 @@ select:
   stSysEnable_GenChargeType:
     12000xp, 6000xp: {"name": "Generator charge based on", "icon": "mdi:engine", "category": "config", "options": {"Voltage": 0, "SOC": 1}, "register": "HR 120"}
 switch:
-  ACChargeWaitForStart:
-    18kpv: {"name": "AC charge in time windows from start threshold", "icon": "mdi:battery-charging-high", "category": "config", "register": "HR 120 & 0xE"}
   ACCoupleEn:
     inverters: {"name": "AC couple", "icon": "mdi:solar-power-variant", "category": "config", "register": "HR 179 & 0x800"}
   ACCoupleEnable_2:
@@ -947,8 +947,6 @@ switch:
     gridboss: {"name": "Smart load", "icon": "mdi:power-socket", "category": "config", "register": "HR 229 & 0x1"}
   SmartLoadGridAlwaysOn_1:
     gridboss: {"name": "Smart load always on with grid", "icon": "mdi:power-socket", "category": "config", "register": "HR 229 & 0x10"}
-  stSysEnable_ACChargeType:
-    18kpv: {"name": "AC charge wait for start threshold", "icon": "mdi:battery-charging-high", "category": "config", "register": "HR 120 & 0xE"}
 datetime:
   ACChgEnd:
     inverters: {"name": "AC charge P1 end", "icon": "mdi:clock-outline", "category": "config"}

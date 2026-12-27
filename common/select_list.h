@@ -65,7 +65,7 @@ class SelectList {
   std::vector<const char *> all_;
 };
 
-inline SelectList grid_regulation_list, grid_type_list, ct_ratio_list;
+inline SelectList grid_regulation_list, grid_type_list, ct_ratio_list, ac_charge_timing_list;
 
 /// HR 203 GridRegulation on the 18kPV.  `firmware` is the high byte of HR 9, and `us` is HR 1 bit 3.
 struct GridRegulation {
@@ -104,6 +104,12 @@ struct GridType {
       return -1;
     return place;
   }
+};
+
+/// HR 120 bits 1-3 on the 18kPV.  `firmware` is the high byte of HR 9: 2 acts like 0 before 20, and 3-7 always do.
+struct ACChargeTiming {
+  int firmware;
+  int operator()(int place) const { return place <= 1 || (place == 2 && firmware >= 0x20) ? place : -1; }
 };
 
 /// HR 110 FunctionEn1_CTSampleRatio.  `wide` is whether bits 12-13 are part of it.

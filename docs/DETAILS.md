@@ -82,20 +82,24 @@ section, where its 18kPV rating is.  The rules above apply, plus:
   is off, and an edit is refused and snaps back.  From:
   * FAAB-18xx: *Quick charge*, *Quick charge time* and *Battery backup charge*
   * FAAB-1Fxx: *Smart load power*
-  * FAAB-20xx: *AC charge in time windows from start threshold*, and *Generator P1* and *P2* *start* and *end*
+  * FAAB-20xx: the third choice of *AC charge timing*, and *Generator P1* and *P2* *start* and *end*
   * FAAB-25xx: *Export to grid power limit maximum*
   * FAAB-26xx: *Off-grid mode P1* to *P3* *start* and *end*, and *Quick charge time left*
   * FAAB-2Axx: *Smart load P1* to *P3* *start* and *end*, the two *recovery margins*, and for *AC charge*, *PV charge
     priority* and *Forced discharge* a power limit and SOC and voltage limits of their own in P2 and P3
 * From FAAB-2Axx, the power limit and the SOC and voltage limits without a P in their name are those of P1.  AC
-  charge uses the ones of P2 and P3 only while *AC charge in time windows from start threshold* is on.
-* **When the battery charges from the grid** depends on two switches, of which at most one is on:
+  charge uses the ones of P2 and P3 only while *AC charge timing* is *Time windows and start threshold*.
+* ***AC charge timing*** decides when the battery charges from the grid:
 
-  | on | charges |
+  | choice | charges |
   |---|---|
-  | neither | in the AC charge windows, whenever it's below the end SOC or voltage |
-  | *AC charge wait for start threshold* | **at any hour**, once it's down to the start SOC or voltage |
-  | *AC charge in time windows from start threshold* | in the windows, once it's down to the start SOC or voltage |
+  | *Time windows* | in the AC charge windows, whenever it's below the end SOC or voltage |
+  | *Start threshold* | **at any hour**, once it's down to the start SOC or voltage |
+  | *Time windows and start threshold* | in the windows, once it's down to the start SOC or voltage.  From FAAB-20xx |
+
+  Up to version 1.06 this was the switch *AC charge wait for start threshold*: on is now *Start threshold*, and off
+  is *Time windows*.  Automations that use the switch need changing, and Home Assistant keeps the old
+  switch as unavailable until you delete it.
 * *Battery backup charge* also sets *AC charge end SOC* to 100 %, or *AC charge end voltage* to 57.6 V, and leaves
   it there.
 * *Off-grid mode* does nothing before inverter firmware FAAB-xx12.
@@ -335,11 +339,8 @@ Some of them need a word more:
   pack's sub-device and entities) once per pack.  `total_battery_packs` in `dongle.yaml` sets how
   many; changing it means flashing again.  A pack that hasn't been found for five reads in a row
   (about 5 minutes, at the default `telemetry_interval`) goes to unknown, and its device stays.
-* `ac_charge`: *AC charge based on* and the 18kPV's *AC charge wait for start threshold* are in each
-  `_only.yaml`.  On the 18kPV, *AC charge based on* chooses SOC or voltage for
-  generator charging too.  *AC charge wait for start threshold* on means charging waits for *AC charge start
-  SOC* or *AC charge start voltage*, and then goes at any hour, whatever the windows say; off, within the windows, it starts whenever the battery is below the end SOC, or
-  2.0 V below the end voltage.
+* `ac_charge`: *AC charge based on* and the 18kPV's *AC charge timing* (above) are in each `_only.yaml`.  On the
+  18kPV, *AC charge based on* chooses SOC or voltage for generator charging too.
 * `ac_couple`: *AC couple active* (IR 77 bit 2) means enabled and engaged, on the 12000XP and 6000XP.
   It's hidden on the 18kPV, where it only repeats the *AC couple* switch.
 * `gridboss_smart_ports` includes `common/gridboss_smart_port.yaml` once per port, and
