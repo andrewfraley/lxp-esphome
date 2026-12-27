@@ -66,14 +66,14 @@ number:
     modbus_controller_id: inverter_1_hold
     # what: Whole-system cap on battery SOC during charging, 1 %, 10-101, where 101 (the default)
     #       means no limit. 12000XP and 6000XP (LCD setting 36); 18kPV stores a byte (default 101,
-    #       writes 10-255) with no screen. Enforcement is not traced.
+    #       writes 10-255) with no screen. Charging stops at this SOC, whatever the source.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#xr-60
     # note: 18kPV: the factory accepts up to 255, but EG4's site and app offer 10-101 for this
     #       model, so the range is theirs (MAPPING.md rule 12)
-    # note: 101 (the default) means no limit. How the cap is enforced isn't traced
+    # note: 101 (the default) means no limit
     id: SystemChargeSOCLimit
     name: "System charge SOC limit"
     icon: mdi:battery-charging-high
@@ -93,12 +93,12 @@ number:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: Whole-system cap on battery voltage during charging, 0.1 V, 40.0-59.5 V, default 59.5 V
-    #       on all three models. Enforcement is not traced.
+    #       on all three models. Charging stops at this voltage, whatever the source.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#xr-60
-    # note: The default is 59.5 V. How the cap is enforced isn't traced
+    # note: The default is 59.5 V
     # note: 12000XP before ceaa-07xx and 6000XP ccaa-xx10xx store only the low byte of a write: 59.5 V
     #       becomes 8.3 V, and lithium charging stops. Writes are refused there
     #       (SystemChargeVoltLimit_write_garbled)

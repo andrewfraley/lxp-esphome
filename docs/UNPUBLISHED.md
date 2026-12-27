@@ -8,7 +8,7 @@ python3 tools/dongle_data.py --esphome ../lxp-esphome
 ```
 
 A *rated high but isn't published* line that isn't explained here is new and needs a decision.  Last
-checked against lxp-firmware `92e9d39`.
+checked against lxp-firmware `d6dab1a`.
 
 ## Waiting for the owner
 
@@ -17,11 +17,11 @@ Nothing is wrong with these ratings.  Each would add an entity, and most need a 
 | field | register | models | what to settle |
 |---|---|---|---|
 | `MaxGridInputPower` | HR 176 | 18kPV, XR 60 | Exists on the 12000XP and 6000XP as *Import from grid power limit*. These two accept any number, and their default 65535 means no limit |
-| `QuickChargeEnable` | HR 233 bit 0 | 18kPV, XR 60 | New: starts a quick charge. How long is HR 234, whose unit is only medium |
+| `QuickChargeEnable` | HR 233 bit 0 | XR 60 | *Quick charge* on the 18kPV. How long is HR 234, whose unit is only medium here |
 | `GridType` | HR 205 | XR 60 | *Grid nominal voltage* on the 18kPV. It takes 0, 1, 3 and 4 here, and the rest of the grid protection group isn't proven, so it needs a place of its own |
 | `GridBossEnable` | HR 226 bit 10 | XR 60 | New: says that a GridBOSS is connected. Best decided with the GridBOSS |
 | `FuncEn_NeutralDetectEn` | HR 21 bit 5 | XR 60 | New: neutral detection |
-| `GenT…Hour`, `GenT…Minute` | HR 256-259 | XR 60 | New: two time windows for the generator |
+| `GenT…Hour`, `GenT…Minute` | HR 256-259 | XR 60 | *Generator P1 start* and so on, on the 18kPV |
 | `PF` | IR 19 | XR 60 | New: power factor |
 | `LithiumType` | HR 0 bits 10-14 | 18kPV | *Battery protocol* on the 12000XP. The names of the codes are only medium on the 18kPV |
 | `MeterBrand` | HR 1 bits 1-2 | 18kPV | New: the brand of the grid meter |
@@ -36,6 +36,9 @@ Nothing is wrong with these ratings.  Each would add an entity, and most need a 
 | `ShedPriority` | HR 2103 | GridBOSS | New: the order in which smart loads are shed. IAAB-16 only |
 | `GridFrequency` | HR 318 | GridBOSS | New: the nominal grid frequency. The grid protection isn't proven here, and this belongs with it |
 | `ResetSetting_AlltoDefault` | HR 11 bit 1 | GridBOSS | *Reset all settings to default* on the inverters. Here it would set every smart port to unused, which switches them off |
+| `PowerSoftStartSlope` | HR 63 | 18kPV | New: how fast the power comes up. It does nothing unless HR 21 bit 6 is on, which is only medium |
+| `OfflineTimeout` | HR 229 | 18kPV | New: needs HR 226 bit 6, which is only medium |
+| `Week…`, `WeeklyScheduleEn` | HR 500-723, HR 233 bit 3 | 18kPV | New: a schedule for each day of the week, from FAAB-21xx. Firmware before FAAB-1Exx refuses the read, so it can't be polled as it is, and 224 registers need another way to edit them. Turning it on with an empty table switches every window off |
 
 ## Left out on purpose
 
@@ -48,6 +51,10 @@ Nothing is wrong with these ratings.  Each would add an entity, and most need a 
 | `SmartLoadBySOCVolt`, `SmartLoadByTimeAndSOCVolt` | HR 2101 bits 1-8 | GridBOSS | Together they are *Smart load based on* on each port |
 | `SmartLoadT…`, `ACCoupleT…` | HR 270-317 | GridBOSS | There as times, one per hour and minute pair (rule 14) |
 | `ComAddr` | HR 15 | 18kPV | Changing it cuts the dongle off (rule 3b) |
+| `LCDServicePassword` | HR 225 | 18kPV | The password of the screen's service page |
+| `EPSVoltSet_copy` | HR 231 | 18kPV | Repeats HR 90 (rule 4a) |
+| `ReservedZero` | HR 262 | 18kPV | Always 0 |
+| `SelfTest…` | IR 1000-1002 | 18kPV | The self-test on the inverter's own screen. Older firmware refuses the read |
 | `SerialNumber` | IR 115 | all | The same serial number as HR 2-6 |
 | `GenVoltMirror` | IR 13 | 12000XP, 6000XP | The same RAM as `GenVolt`, IR 121 (rule 4a) |
 | `BatCapacityMirror` | HR 204 | 12000XP, 6000XP | Repeats `BatteryCapacity`, HR 147 (rule 4a) |
@@ -63,7 +70,7 @@ Nothing is wrong with these ratings.  Each would add an entity, and most need a 
 | `ModelLow`, `ModelHigh` | HR 0, HR 1 | *Model* |
 | `FWCode`, `ComVer`, `CntlVer` | HR 7-10 | *Firmware version* |
 | `Time_*` | HR 12-14 | Only written, by the clock sync and *Force sync time* |
-| `…Hour`, `…Minute` | HR 68-73, 76-81, 84-89, 152-157, 209-212 | One time entity for each pair (rule 14) |
+| `…Hour`, `…Minute` | HR 68-73, 76-81, 84-89, 152-157, 209-212, 256-259, 269-274, 370-375 | One time entity for each pair (rule 14) |
 | `ResetSetting_InvReboot`, `ResetSetting_AlltoDefault` | HR 11 bits 7 and 1 | *Restart inverter*, *Reset all settings to default* |
 | `AFCIAlarmClr` | HR 179 bit 2 | *Clear PV arc fault* |
 | `Pack…` | IR 5000-5119 | The battery packs' own devices (rule 3a) |

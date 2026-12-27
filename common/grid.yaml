@@ -612,7 +612,7 @@ switch:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: 18kPV `Run without grid` checkbox (Advanced page); the 18kPV sources say it is for
-    #       systems with no AC input, which is not traced. Not in the 12000XP trace; the 6000XP
+    #       systems with no AC input. It only hides the three grid warnings, W016-W018. Not in the 12000XP trace; the 6000XP
     #       stores it, no screen.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#18kpv
     # note: Published on the 18kPV. Internal on the 12000XP and 6000XP, where it is rated low

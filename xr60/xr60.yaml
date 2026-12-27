@@ -70,6 +70,10 @@ substitutions:
 
   # Discharge (../common/discharge.yaml).
   PtoUserStartdischg_internal: false
+  RecoveryThresholdSOC_min: 5  # internal here; not a proven range
+  RecoveryThresholdSOC_max: 80  # internal here; not a proven range
+  RecoveryThresholdVolt_min: 2  # internal here; not a proven range
+  RecoveryThresholdVolt_max: 10  # internal here; not a proven range
   CutVoltForDischg_max: 118  # manual silent, firmware enforces 118
   DischgCurr_min: 0  # manual silent, firmware enforces 0
   DischgCurr_max: 250  # manual silent, firmware enforces 2240, EG4's app says 250

@@ -58,6 +58,7 @@ substitutions:
   supports_pv_charge_priority: true
   supports_ac_charge: true
   supports_ac_couple: true
+  supports_quick_charge: true
   supports_generator: true
   supports_smart_load: true
   supports_grid: true
@@ -82,8 +83,24 @@ substitutions:
   SystemChargeVoltLimit_max: 59.5  # manual silent, firmware enforces 59.5
   FunctionEn1_ubBatShared_internal: false
 
+  # Quick charge (../common/quick_charge.yaml).
+  QuickChargeEnable_internal: false
+  QuickChargeEnable_since: 0x18
+  BatteryBackupCharge_internal: false
+  BatteryBackupCharge_since: 0x18
+  QuickChargeMinutes_since: 0x18
+  QuickChargeRemaining_since: 0x26
+
   # Discharge (../common/discharge.yaml).
   DischgOperatingMode_internal: false
+  RecoveryThresholdSOC_internal: false
+  RecoveryThresholdSOC_since: 0x2A  # stored from FAAB-1Exx, but without an effect
+  RecoveryThresholdSOC_min: 5  # manual silent, firmware enforces 5
+  RecoveryThresholdSOC_max: 80  # manual silent, firmware enforces 80
+  RecoveryThresholdVolt_internal: false
+  RecoveryThresholdVolt_since: 0x2A
+  RecoveryThresholdVolt_min: 2  # manual silent, firmware enforces 2
+  RecoveryThresholdVolt_max: 10  # manual silent, firmware enforces 10
   PtoUserStartdischg_internal: false
   VbatStartDerating_internal: false
   CutVoltForDischg_max: 52  # manual says 52, firmware enforces 56
@@ -188,6 +205,8 @@ substitutions:
   ACCoupleStartVolt_min: 40  # manual says 40, firmware enforces 40
 
   # Smart load (../common/smart_load.yaml).
+  Psmart_internal: false
+  Psmart_since: 0x1F  # always 0 before FAAB-1Fxx
   SmartLoadStartVolt_min: 42  # manual says 40, firmware enforces 42
   SmartLoadStartVolt_max: 59  # manual says 59, firmware enforces 59
   SmartLoadEndVolt_min: 40  # manual says 40, firmware enforces 40
@@ -280,3 +299,4 @@ substitutions:
 
 packages:
   only: !include 18kpv_only.yaml
+  newer: !include 18kpv_newer.yaml

@@ -21,20 +21,21 @@
 substitutions:
   ACInputType_b4_internal: true
   Psmart_internal: true
+  Psmart_since: 0  # the first communication firmware (HR 9 high byte) that fills it in
 
 sensor:
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: Power out of the Smart Load port, whole W: the filtered outbound part of the port's
     #       signed power, non-zero only while Smart Load is engaged (IR 77 bit 4), capped at the
-    #       total port output. Not on the 18kPV. 6000XP: the same calculation, on a port power its
+    #       total port output. 18kPV: from FAAB-1Fxx. 6000XP: the same calculation, on a port power its
     #       DSP sends with the opposite sign.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#6000xp
     # note: 12000XP firmware before ceaa-07xx doesn't fill this in, and reads 0 even while the port
     #       is on
     # note: Provisional user override in the analysis on the 6000XP
-    # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, which reads 0 here
+    # note: 18kPV: always 0 before FAAB-1Fxx, so unknown there (Psmart_since)
     id: Psmart
     internal: ${Psmart_internal}
     name: 'Smart load power'
@@ -47,6 +48,8 @@ sensor:
     device_class: power
     state_class: measurement
     accuracy_decimals: 0
+    lambda: |-
+      return ${Psmart_since} == 0 || id(hr009_internal).state >= (${Psmart_since} << 8) ? x : NAN;
 
 binary_sensor:
   - platform: modbus_controller
@@ -60,7 +63,8 @@ binary_sensor:
     # note: 12000XP firmware before ceaa-07xx doesn't fill this in, and reads 0 even while the port
     #       is on
     # note: Provisional user override in the analysis
-    # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, where it isn't traced
+    # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, where it
+    #       only repeats the *Smart load* switch, and only from FAAB-20xx
     id: ACInputType_b4
     internal: ${ACInputType_b4_internal}
     name: 'Smart load active'

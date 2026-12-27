@@ -52,6 +52,7 @@ substitutions:
   supports_ac_charge: false
   supports_ac_couple: false
   supports_ac_first: false
+  supports_quick_charge: false
   supports_generator: false
   supports_smart_load: false
   supports_grid: false
@@ -87,6 +88,7 @@ packages:
   ac_charge: !include {file: ac_charge.yaml, condition: "${supports_ac_charge}"}
   ac_couple: !include {file: ac_couple.yaml, condition: "${supports_ac_couple}"}
   ac_first: !include {file: ac_first.yaml, condition: "${supports_ac_first}"}
+  quick_charge: !include {file: quick_charge.yaml, condition: "${supports_quick_charge}"}
   generator: !include {file: generator.yaml, condition: "${supports_generator}"}
   smart_load: !include {file: smart_load.yaml, condition: "${supports_smart_load}"}
   grid: !include {file: grid.yaml, condition: "${supports_grid}"}
@@ -116,7 +118,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.06"
+    version: "1.07"
   on_boot:
     priority: -100
     then:
@@ -254,6 +256,15 @@ script:
     then:
       - delay: 500ms
       - component.update: inverter_1_hold
+  # An edit of a setting that this inverter's firmware doesn't have, or while the version isn't known yet.
+  - id: refuse_too_old
+    parameters:
+      reg: int
+    then:
+      - lambda: |-
+          if (std::isnan(id(hr009_internal).state)) ESP_LOGW("lxp", "HR %d not written: HR 9 not read yet", reg);
+          else ESP_LOGW("lxp", "HR %d not written: this inverter firmware doesn't have it", reg);
+      - script.execute: refused_refresh
   # A select's options have changed (select_list.h).  Home Assistant asks for them only when it connects, so
   # drop the connection: it's back within seconds.  The delay is for several selects in one read.
   - id: relist

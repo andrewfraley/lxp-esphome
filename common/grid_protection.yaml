@@ -534,12 +534,12 @@ number:
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: Over-voltage trip point (0.1 V) on a sliding average of the grid voltage, by the Modbus
-    #       PDF (the averaging is not traced). 18kPV only: writes 2301-3200, default 2600; the
+    # what: Over-voltage trip point (0.1 V) on a sliding average of the grid voltage: over 30,000
+    #       mains cycles, 10 minutes at 50 Hz and a bit over 8 at 60 Hz. 18kPV only: writes 2301-3200, default 2600; the
     #       12000XP and 6000XP serve constant 0.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-protection.md#18kpv
-    # note: Over-voltage trip point on a sliding average of the grid voltage (Modbus PDF meaning;
-    #       the averaging isn't traced). The 12000XP serves this register as a constant 0
+    # note: Over-voltage trip point on a sliding average of the grid voltage (as in
+    #       the Modbus PDF). The 12000XP serves this register as a constant 0
     # note: Write bounds proven with the factory defaults loaded; they depend on the neighbouring
     #       grid-protection values and the grid regulation, so a provisioned unit may refuse part of
     #       this range

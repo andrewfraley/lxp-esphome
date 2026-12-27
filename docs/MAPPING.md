@@ -1071,6 +1071,12 @@ and what to do depends on the kind:
   it, and say so in a `note:`. The calculated load adds some of them up, so they can't be unknown.
 - **A write does harm, or sets something else than its name says:** refuse it. Log why, publish `x` and run
   `refused_refresh`, which puts the real value back.
+- **An older version doesn't have the register, or does nothing with it:** unknown, and a write is refused with
+  `refuse_too_old`. The lambda and the write lambda both compare `id(hr009_internal).state >= (0x2A << 8)`, with the
+  version from the data or a later one where the setting first does something; `dongle_data.py --esphome` checks
+  that. A switch can't be unknown, so it's off. **Only poll a register that older versions answer**: a refused read
+  repeats an error for ever. The 18kPV answers HR 225-499 on every version, but not HR 500 and up. Its newer settings
+  are in `18kpv/18kpv_newer.yaml`.
 - **A select has other options:** offer only what the inverter takes, with `common/select_list.h`. *Grid
   regulation profile* is an example. Its `optionsmap` holds places in the list rather than the register's
   numbers, so the lambda never returns `{}`.
@@ -1085,7 +1091,7 @@ byte of HR 10 (`hr010_internal`). Until they are read, the entity is unknown and
 
 The YAMLs were last brought in line with lxp-firmware `main` at:
 
-    analysis-base: 92e9d39
+    analysis-base: d6dab1a
 
 That is the commit whose `fields.md` and per-register docs the YAMLs match.
 If later commits are applied out of turn, list them on an `ahead of base:` line

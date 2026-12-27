@@ -313,8 +313,9 @@ datetime:
     #       windows apply in the time modes of AC Chg Based On (HR 120 = 1, 4, 5) and are pushed to
     #       the DSP, which does the time gating. Served on all three models. The Overview's "only
     #       while SOC and voltage are within the limits" condition is, on the 12000XP HMI and
-    #       manual, the combined modes 4/5 (mode 1 is time only); how the 18kPV and 6000XP combine
-    #       windows with limits is not traced. Start minute (0-59) of window P1, high byte of HR 68.
+    #       manual, the combined modes 4/5 (mode 1 is time only); on the 18kPV the
+    #       limits always count, and the windows don't while HR 120 bits 1-3 are 1. Start minute
+    #       (0-59) of window P1, high byte of HR 68.
     #       Otherwise as HR 68 lo.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/schedules.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/schedules.md#6000xp

@@ -207,7 +207,7 @@ number:
     modbus_controller_id: inverter_1_hold
     # what: AC coupling stops when battery voltage is at or above this, 0.1 V, default 54.0 V
     #       (12000XP, 6000XP; 6000XP writes HR 222 to 59.0 V). The 18kPV accepts 61.5-80.0 V, above
-    #       the other models' range; why is not traced.
+    #       the other models' range: its default 80.0 V means that AC coupling never stops by voltage.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#6000xp

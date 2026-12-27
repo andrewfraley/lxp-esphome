@@ -92,7 +92,8 @@ number:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: 18kPV only: the battery voltage at which forced discharge stops, 0.1 V, writes 40.0-56.0
-    #       V. Not served on the 12000XP or 6000XP. The stop behaviour is not traced.
+    #       V. Not served on the 12000XP or 6000XP. It counts while HR 179 bit 10 is on; otherwise
+    #       HR 83 stops it by SOC. Discharging can start again 2.0 V above.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#xr-60
     id: ForcedDischgStopVolt

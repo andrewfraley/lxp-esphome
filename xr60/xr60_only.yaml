@@ -82,8 +82,9 @@ select:
     # what: What decides grid (AC) charging: 0 off, 1 time windows HR 68-73, 2 battery voltage HR
     #       158/159, 3 SOC HR 160/161, 4 voltage and time, 5 SOC and time (4 and 5 are on the
     #       12000XP and 6000XP, not in the Modbus PDF). The 12000XP folds 6+ to 1 at boot. On the
-    #       18kPV only bit 1 is used: 1 starts charging from the SOC/voltage start threshold (HR 160
-    #       / HR 158), 0 charges whenever below the stop limit; values 2-7 act as 0.
+    #       18kPV 0 charges in the time windows, whenever below the stop limit; 1 charges at any
+    #       hour, once at the SOC/voltage start threshold (HR 160 / HR 158); and 2, from FAAB-20xx,
+    #       is both: in the time windows, and from the start threshold.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#xr-60
     # note: Other ESPHome projects may have labeled this ACChargeType, ac_charge_type or
     #       hold_ac_charge_type

@@ -296,7 +296,7 @@ sensor:
   Prec:
     inverters: {"name": "Rectifier power", "icon": "mdi:current-dc", "category": "diagnostic", "class": "power", "unit": "W", "decimals": 0, "register": "IR 17"}
   Psmart:
-    12000xp, 6000xp: {"name": "Smart load power", "icon": "mdi:power-socket", "category": "diagnostic", "class": "power", "unit": "W", "decimals": 0, "register": "IR 232"}
+    12000xp, 6000xp, 18kpv: {"name": "Smart load power", "icon": "mdi:power-socket", "category": "diagnostic", "class": "power", "unit": "W", "decimals": 0, "register": "IR 232"}
   Ptogrid:
     18kpv, xr60: {"name": "Export to grid power", "icon": "mdi:transmission-tower-import", "class": "power", "unit": "W", "decimals": 0, "register": "IR 26"}
   Ptouser:
@@ -309,6 +309,8 @@ sensor:
     gridboss: {"name": "Backup load L2 power", "icon": "mdi:power-plug-battery", "category": "diagnostic", "class": "power", "unit": "W", "decimals": 0, "register": "IR 33"}
   PVPower:
     gridboss: {"name": "PV power", "icon": "mdi:solar-power", "class": "power", "unit": "W", "decimals": 0, "register": "IR 582"}
+  QuickChargeRemaining:
+    12000xp, 6000xp, 18kpv: {"name": "Quick charge time left", "icon": "mdi:battery-charging-high", "category": "diagnostic", "class": "duration", "unit": "s", "decimals": 0, "register": "IR 210"}
   Seps:
     inverters: {"name": "EPS apparent power", "icon": "mdi:power-plug-battery", "category": "diagnostic", "class": "apparent_power", "unit": "VA", "decimals": 0, "register": "IR 25"}
   Seps_L1N:
@@ -471,23 +473,43 @@ number:
     6000xp: {"name": "AC charge current limit", "icon": "mdi:battery-charging-high", "category": "config", "class": "current", "unit": "A", "range": "0 to 110, step 1", "register": "HR 168"}
   ACChgEndSOC:
     12000xp, 6000xp: {"name": "AC charge end SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "20 to 100, step 1", "register": "HR 161"}
+  ACChgEndSOCP2:
+    18kpv: {"name": "AC charge P2 end SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "6 to 101, step 1", "register": "HR 351"}
+  ACChgEndSOCP3:
+    18kpv: {"name": "AC charge P3 end SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "6 to 101, step 1", "register": "HR 352"}
   ACChgEndVolt:
     12000xp, 6000xp: {"name": "AC charge end voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "48 to 59, step 0.1", "register": "HR 159"}
     18kpv: {"name": "AC charge end voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "42 to 59, step 0.1", "register": "HR 159"}
     xr60: {"name": "AC charge end voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "80 to 118, step 0.1", "register": "HR 159"}
+  ACChgEndVoltP2:
+    18kpv: {"name": "AC charge P2 end voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "42 to 59, step 0.1", "register": "HR 347"}
+  ACChgEndVoltP3:
+    18kpv: {"name": "AC charge P3 end voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "42 to 59, step 0.1", "register": "HR 348"}
   ACChgPowerCMD:
     18kpv: {"name": "AC charge power limit", "icon": "mdi:battery-charging-high", "category": "config", "class": "power", "unit": "kW", "range": "0 to 12, step 0.1", "register": "HR 66"}
     xr60: {"name": "AC charge power limit", "icon": "mdi:battery-charging-high", "category": "config", "class": "power", "unit": "kW", "range": "0 to 16.5, step 0.1", "register": "HR 66"}
+  ACChgPowerP2:
+    18kpv: {"name": "AC charge P2 power limit", "icon": "mdi:battery-charging-high", "category": "config", "class": "power", "unit": "kW", "range": "0 to 12, step 0.1", "register": "HR 343"}
+  ACChgPowerP3:
+    18kpv: {"name": "AC charge P3 power limit", "icon": "mdi:battery-charging-high", "category": "config", "class": "power", "unit": "kW", "range": "0 to 12, step 0.1", "register": "HR 344"}
   ACChgSOCLimit:
     18kpv, xr60: {"name": "AC charge end SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "1 to 100, step 1", "register": "HR 67"}
   ACChgStartSOC:
     12000xp, 6000xp: {"name": "AC charge start SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "1 to 90, step 1", "register": "HR 160"}
     18kpv, xr60: {"name": "AC charge start SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "0 to 90, step 1", "register": "HR 160"}
+  ACChgStartSOCP2:
+    18kpv: {"name": "AC charge P2 start SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "0 to 90, step 1", "register": "HR 349"}
+  ACChgStartSOCP3:
+    18kpv: {"name": "AC charge P3 start SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "0 to 90, step 1", "register": "HR 350"}
   ACChgStartVolt:
     12000xp: {"name": "AC charge start voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "38.4 to 57, step 0.1", "register": "HR 158"}
     6000xp: {"name": "AC charge start voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "38.4 to 52, step 0.1", "register": "HR 158"}
     18kpv: {"name": "AC charge start voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "40 to 57, step 0.1", "register": "HR 158"}
     xr60: {"name": "AC charge start voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "75 to 113, step 0.1", "register": "HR 158"}
+  ACChgStartVoltP2:
+    18kpv: {"name": "AC charge P2 start voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "40 to 54, step 0.1", "register": "HR 345"}
+  ACChgStartVoltP3:
+    18kpv: {"name": "AC charge P3 start voltage", "icon": "mdi:battery-charging-high", "category": "config", "class": "voltage", "unit": "V", "range": "40 to 54, step 0.1", "register": "HR 346"}
   ACCoupleEndSOC:
     12000xp: {"name": "AC couple end SOC", "icon": "mdi:solar-power-variant", "category": "config", "unit": "%", "range": "0 to 100, step 1", "register": "HR 221"}
     6000xp: {"name": "AC couple end SOC", "icon": "mdi:solar-power-variant", "category": "config", "unit": "%", "range": "0 to 101, step 1", "register": "HR 221"}
@@ -532,8 +554,20 @@ number:
   ChgFirstPowerCMD:
     18kpv: {"name": "PV charge priority power limit", "icon": "mdi:battery-arrow-up", "category": "config", "class": "power", "unit": "kW", "range": "0 to 12, step 0.1", "register": "HR 74"}
     xr60: {"name": "PV charge priority power limit", "icon": "mdi:battery-arrow-up", "category": "config", "class": "power", "unit": "kW", "range": "0 to 16, step 0.1", "register": "HR 74"}
+  ChgFirstPowerP2:
+    18kpv: {"name": "PV charge priority P2 power limit", "icon": "mdi:battery-arrow-up", "category": "config", "class": "power", "unit": "kW", "range": "0 to 12, step 0.1", "register": "HR 337"}
+  ChgFirstPowerP3:
+    18kpv: {"name": "PV charge priority P3 power limit", "icon": "mdi:battery-arrow-up", "category": "config", "class": "power", "unit": "kW", "range": "0 to 12, step 0.1", "register": "HR 338"}
   ChgFirstSOCLimit:
     18kpv, xr60: {"name": "PV charge priority end SOC", "icon": "mdi:battery-arrow-up", "category": "config", "unit": "%", "range": "0 to 100, step 1", "register": "HR 75"}
+  ChgFirstStopSOCP2:
+    18kpv: {"name": "PV charge priority P2 end SOC", "icon": "mdi:battery-arrow-up", "category": "config", "unit": "%", "range": "0 to 100, step 1", "register": "HR 341"}
+  ChgFirstStopSOCP3:
+    18kpv: {"name": "PV charge priority P3 end SOC", "icon": "mdi:battery-arrow-up", "category": "config", "unit": "%", "range": "0 to 100, step 1", "register": "HR 342"}
+  ChgFirstStopVoltP2:
+    18kpv: {"name": "PV charge priority P2 end voltage", "icon": "mdi:battery-arrow-up", "category": "config", "class": "voltage", "unit": "V", "range": "48 to 59, step 0.1", "register": "HR 339"}
+  ChgFirstStopVoltP3:
+    18kpv: {"name": "PV charge priority P3 end voltage", "icon": "mdi:battery-arrow-up", "category": "config", "class": "voltage", "unit": "V", "range": "48 to 59, step 0.1", "register": "HR 340"}
   ConnectTime:
     18kpv: {"name": "Grid connect delay", "icon": "mdi:timer-outline", "category": "config", "class": "duration", "unit": "s", "range": "30 to 600, step 1", "register": "HR 23"}
   CutVoltForDischg:
@@ -571,11 +605,23 @@ number:
   ForcedDischgPowerCMD:
     18kpv: {"name": "Forced discharge power limit", "icon": "mdi:battery-arrow-down", "category": "config", "class": "power", "unit": "kW", "range": "0 to 12, step 0.1", "register": "HR 82"}
     xr60: {"name": "Forced discharge power limit", "icon": "mdi:battery-arrow-down", "category": "config", "class": "power", "unit": "kW", "range": "0 to 16, step 0.1", "register": "HR 82"}
+  ForcedDischgPowerP2:
+    18kpv: {"name": "Forced discharge P2 power limit", "icon": "mdi:battery-arrow-down", "category": "config", "class": "power", "unit": "kW", "range": "0 to 12, step 0.1", "register": "HR 275"}
+  ForcedDischgPowerP3:
+    18kpv: {"name": "Forced discharge P3 power limit", "icon": "mdi:battery-arrow-down", "category": "config", "class": "power", "unit": "kW", "range": "0 to 12, step 0.1", "register": "HR 276"}
   ForcedDischgSOCLimit:
     18kpv, xr60: {"name": "Forced discharge end SOC", "icon": "mdi:battery-arrow-down", "category": "config", "unit": "%", "range": "0 to 100, step 1", "register": "HR 83"}
+  ForcedDischgStopSOCP2:
+    18kpv: {"name": "Forced discharge P2 end SOC", "icon": "mdi:battery-arrow-down", "category": "config", "unit": "%", "range": "0 to 100, step 1", "register": "HR 279"}
+  ForcedDischgStopSOCP3:
+    18kpv: {"name": "Forced discharge P3 end SOC", "icon": "mdi:battery-arrow-down", "category": "config", "unit": "%", "range": "0 to 100, step 1", "register": "HR 280"}
   ForcedDischgStopVolt:
     18kpv: {"name": "Forced discharge end voltage", "icon": "mdi:battery-arrow-down", "category": "config", "class": "voltage", "unit": "V", "range": "40 to 56, step 0.1", "register": "HR 202"}
     xr60: {"name": "Forced discharge end voltage", "icon": "mdi:battery-arrow-down", "category": "config", "class": "voltage", "unit": "V", "range": "75 to 115, step 0.1", "register": "HR 202"}
+  ForcedDischgStopVoltP2:
+    18kpv: {"name": "Forced discharge P2 end voltage", "icon": "mdi:battery-arrow-down", "category": "config", "class": "voltage", "unit": "V", "range": "40 to 56, step 0.1", "register": "HR 277"}
+  ForcedDischgStopVoltP3:
+    18kpv: {"name": "Forced discharge P3 end voltage", "icon": "mdi:battery-arrow-down", "category": "config", "class": "voltage", "unit": "V", "range": "40 to 56, step 0.1", "register": "HR 278"}
   GenChgEndSOC:
     12000xp, 6000xp, xr60, gridboss: {"name": "Generator charge end SOC", "icon": "mdi:engine", "category": "config", "unit": "%", "range": "20 to 100, step 1", "register": "HR 197"}
     18kpv: {"name": "Generator charge end SOC", "icon": "mdi:engine", "category": "config", "unit": "%", "range": "1 to 100, step 1", "register": "HR 197"}
@@ -671,6 +717,8 @@ number:
   MaxBackFlow:
     18kpv: {"name": "Export to grid power limit", "icon": "mdi:transmission-tower-import", "category": "config", "class": "power", "unit": "kW", "range": "0 to 25.5, step 0.1", "register": "HR 103"}
     xr60: {"name": "Export to grid power limit", "icon": "mdi:transmission-tower-import", "category": "config", "class": "power", "unit": "kW", "range": "0 to 18, step 0.1", "register": "HR 103"}
+  MaxBackFlowCeiling:
+    18kpv: {"name": "Export to grid power limit maximum", "icon": "mdi:transmission-tower-import", "category": "config", "class": "power", "unit": "kW", "range": "0.1 to 25.5, step 0.1", "register": "HR 268"}
   MaxGenChgBatCurr:
     12000xp: {"name": "Generator charge current limit", "icon": "mdi:engine", "category": "config", "class": "current", "unit": "A", "range": "1 to 250, step 1", "register": "HR 198"}
     6000xp: {"name": "Generator charge current limit", "icon": "mdi:engine", "category": "config", "class": "current", "unit": "A", "range": "1 to 110, step 1", "register": "HR 198"}
@@ -706,14 +754,18 @@ number:
   PVChgFirstStopVolt:
     18kpv: {"name": "PV charge priority end voltage", "icon": "mdi:battery-arrow-up", "category": "config", "class": "voltage", "unit": "V", "range": "48 to 59, step 0.1", "register": "HR 201"}
     xr60: {"name": "PV charge priority end voltage", "icon": "mdi:battery-arrow-up", "category": "config", "class": "voltage", "unit": "V", "range": "80 to 118, step 0.1", "register": "HR 201"}
+  QuickChargeMinutes:
+    12000xp, 6000xp, 18kpv: {"name": "Quick charge time", "icon": "mdi:battery-charging-high", "category": "config", "class": "duration", "unit": "min", "range": "0 to 65535, step 1", "register": "HR 234"}
   ReactivePowerPercentCMD:
     18kpv: {"name": "Inverter reactive power setpoint", "icon": "mdi:percent", "category": "config", "unit": "%", "range": "0 to 60, step 1", "register": "HR 61"}
   ReconnectTime:
     18kpv: {"name": "Grid reconnect delay", "icon": "mdi:timer-outline", "category": "config", "class": "duration", "unit": "s", "range": "0 to 600, step 1", "register": "HR 24"}
   RecoveryThresholdSOC:
     12000xp, 6000xp: {"name": "Battery discharge recovery margin SOC", "icon": "mdi:battery-arrow-up-outline", "category": "config", "unit": "%", "range": "2 to 100, step 1", "register": "HR 253"}
+    18kpv: {"name": "Battery discharge recovery margin SOC", "icon": "mdi:battery-arrow-up-outline", "category": "config", "unit": "%", "range": "5 to 80, step 1", "register": "HR 253"}
   RecoveryThresholdVolt:
     12000xp, 6000xp: {"name": "Battery discharge recovery margin voltage", "icon": "mdi:battery-arrow-up-outline", "category": "config", "class": "voltage", "unit": "V", "range": "1 to 25, step 0.1", "register": "HR 254"}
+    18kpv: {"name": "Battery discharge recovery margin voltage", "icon": "mdi:battery-arrow-up-outline", "category": "config", "class": "voltage", "unit": "V", "range": "2 to 10, step 0.1", "register": "HR 254"}
   SheddingEndSOC_1:
     gridboss: {"name": "Smart load shedding end SOC", "icon": "mdi:power-socket", "category": "config", "unit": "%", "range": "0 to 95, step 1", "register": "HR 258 & 0xFF00"}
   SheddingEndVolt_1:
@@ -811,12 +863,16 @@ select:
   stSysEnable_GenChargeType:
     12000xp, 6000xp: {"name": "Generator charge based on", "icon": "mdi:engine", "category": "config", "options": {"Voltage": 0, "SOC": 1}, "register": "HR 120"}
 switch:
+  ACChargeWaitForStart:
+    18kpv: {"name": "AC charge in time windows from start threshold", "icon": "mdi:battery-charging-high", "category": "config", "register": "HR 120 & 0xE"}
   ACCoupleEn:
     inverters: {"name": "AC couple", "icon": "mdi:solar-power-variant", "category": "config", "register": "HR 179 & 0x800"}
   ACCoupleEnable_2:
     gridboss: {"name": "AC couple", "icon": "mdi:swap-horizontal", "category": "config", "register": "HR 229 & 0x200"}
   ACCTDirection:
     18kpv, xr60: {"name": "CT direction reversed", "icon": "mdi:current-ac", "category": "config", "register": "HR 179 & 0x1"}
+  BatteryBackupCharge:
+    18kpv: {"name": "Battery backup charge", "icon": "mdi:battery-charging-high", "category": "config", "register": "HR 233 & 0x2"}
   Fan1Slope:
     12000xp: {"name": "Fan 1 slope", "icon": "mdi:fan-chevron-up", "category": "config", "register": "HR 178 & 0x1"}
   Fan2Slope:
@@ -871,8 +927,12 @@ switch:
     18kpv, xr60: {"name": "Peak-shaving", "icon": "mdi:chart-bell-curve", "category": "config", "register": "HR 179 & 0x80"}
   NPEConnectInner:
     12000xp, 6000xp: {"name": "Neutral-ground bond", "icon": "mdi:electric-switch-closed", "category": "config", "register": "HR 226 & 0x10"}
+  OffGridMode:
+    18kpv: {"name": "Off-grid mode", "icon": "mdi:transmission-tower-off", "category": "config", "register": "HR 110 & 0x4000"}
   PVArcEn:
     inverters: {"name": "PV arc-fault protection", "icon": "mdi:flash-alert", "category": "config", "register": "HR 179 & 0x1000"}
+  QuickChargeEnable:
+    18kpv: {"name": "Quick charge", "icon": "mdi:battery-charging-high", "category": "config", "register": "HR 233 & 0x1"}
   RSDDisable:
     12000xp, xr60: {"name": "RSD enable", "icon": "mdi:fire-alert", "category": "config", "register": "HR 179 & 0x4000"}
     6000xp: {"name": "RSD function", "icon": "mdi:fire-alert", "category": "config", "register": "HR 179 & 0x4000"}
@@ -950,6 +1010,26 @@ datetime:
     18kpv, xr60: {"name": "Forced discharge P2 start", "icon": "mdi:clock-outline", "category": "config"}
   ForcedDischgStart2:
     18kpv, xr60: {"name": "Forced discharge P3 start", "icon": "mdi:clock-outline", "category": "config"}
+  GenT1End:
+    18kpv: {"name": "Generator P1 end", "icon": "mdi:clock-outline", "category": "config"}
+  GenT1Start:
+    18kpv: {"name": "Generator P1 start", "icon": "mdi:clock-outline", "category": "config"}
+  GenT2End:
+    18kpv: {"name": "Generator P2 end", "icon": "mdi:clock-outline", "category": "config"}
+  GenT2Start:
+    18kpv: {"name": "Generator P2 start", "icon": "mdi:clock-outline", "category": "config"}
+  OffGridT1End:
+    18kpv: {"name": "Off-grid mode P1 end", "icon": "mdi:clock-outline", "category": "config"}
+  OffGridT1Start:
+    18kpv: {"name": "Off-grid mode P1 start", "icon": "mdi:clock-outline", "category": "config"}
+  OffGridT2End:
+    18kpv: {"name": "Off-grid mode P2 end", "icon": "mdi:clock-outline", "category": "config"}
+  OffGridT2Start:
+    18kpv: {"name": "Off-grid mode P2 start", "icon": "mdi:clock-outline", "category": "config"}
+  OffGridT3End:
+    18kpv: {"name": "Off-grid mode P3 end", "icon": "mdi:clock-outline", "category": "config"}
+  OffGridT3Start:
+    18kpv: {"name": "Off-grid mode P3 start", "icon": "mdi:clock-outline", "category": "config"}
   PeakShavingT1End:
     18kpv, xr60: {"name": "Peak-shaving P1 end", "icon": "mdi:clock-outline", "category": "config"}
   PeakShavingT1Start:
@@ -970,6 +1050,18 @@ datetime:
     gridboss: {"name": "Smart load P3 end", "icon": "mdi:clock-outline", "category": "config"}
   SmartLoadT3Start_1:
     gridboss: {"name": "Smart load P3 start", "icon": "mdi:clock-outline", "category": "config"}
+  SmartLoadWin1End:
+    18kpv: {"name": "Smart load P1 end", "icon": "mdi:clock-outline", "category": "config"}
+  SmartLoadWin1Start:
+    18kpv: {"name": "Smart load P1 start", "icon": "mdi:clock-outline", "category": "config"}
+  SmartLoadWin2End:
+    18kpv: {"name": "Smart load P2 end", "icon": "mdi:clock-outline", "category": "config"}
+  SmartLoadWin2Start:
+    18kpv: {"name": "Smart load P2 start", "icon": "mdi:clock-outline", "category": "config"}
+  SmartLoadWin3End:
+    18kpv: {"name": "Smart load P3 end", "icon": "mdi:clock-outline", "category": "config"}
+  SmartLoadWin3Start:
+    18kpv: {"name": "Smart load P3 start", "icon": "mdi:clock-outline", "category": "config"}
 button:
   AFCIAlarmClr:
     inverters: {"name": "Clear PV arc fault", "icon": "mdi:flash-alert", "category": "config"}

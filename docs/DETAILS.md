@@ -68,6 +68,9 @@ cross-checked it against the manual, the protocol PDF and the Monitor Center.  [
   the two recovery margins can't be set.
 * *Import from grid power limit* and the two recovery margins do nothing before inverter firmware ceaa-xx09.
 
+* *Quick charge time* and *Quick charge time left* are there from ceaa-07xx, and on the 6000XP from ccaa-xx12xx.
+  **Setting the time starts a charge from the grid at once**; 0 ends it.
+
 ## EG4 18kPV
 
 `18kpv/18kpv.yaml` is built the same way, from the lxp-firmware 18kPV pass: the factory firmware
@@ -75,7 +78,29 @@ FAAB-1Bxx (display FAAB-1B1C) traced through its DWIN LCD and cross-checked agai
 protocol PDF and the 18kPV manual.  Each register entity links to its doc's `## 18kPV`
 section, where its 18kPV rating is.  The rules above apply, plus:
 
-* The 18kPV answers IR 186-499 with zeros and IR 500+ with an exception, so nothing reads there.
+* **Newer firmware has more settings** (`18kpv/18kpv_newer.yaml`).  On older firmware they are unknown, a switch
+  is off, and an edit is refused and snaps back.  From:
+  * FAAB-18xx: *Quick charge*, *Quick charge time* and *Battery backup charge*
+  * FAAB-1Fxx: *Smart load power*
+  * FAAB-20xx: *AC charge in time windows from start threshold*, and *Generator P1* and *P2* *start* and *end*
+  * FAAB-25xx: *Export to grid power limit maximum*
+  * FAAB-26xx: *Off-grid mode P1* to *P3* *start* and *end*, and *Quick charge time left*
+  * FAAB-2Axx: *Smart load P1* to *P3* *start* and *end*, the two *recovery margins*, and for *AC charge*, *PV charge
+    priority* and *Forced discharge* a power limit and SOC and voltage limits of their own in P2 and P3
+* From FAAB-2Axx, the power limit and the SOC and voltage limits without a P in their name are those of P1.  AC
+  charge uses the ones of P2 and P3 only while *AC charge in time windows from start threshold* is on.
+* **When the battery charges from the grid** depends on two switches, of which at most one is on:
+
+  | on | charges |
+  |---|---|
+  | neither | in the AC charge windows, whenever it's below the end SOC or voltage |
+  | *AC charge wait for start threshold* | **at any hour**, once it's down to the start SOC or voltage |
+  | *AC charge in time windows from start threshold* | in the windows, once it's down to the start SOC or voltage |
+* *Battery backup charge* also sets *AC charge end SOC* to 100 %, or *AC charge end voltage* to 57.6 V, and leaves
+  it there.
+* *Off-grid mode* does nothing before inverter firmware FAAB-xx12.
+* From FAAB-26xx, *Quick charge time left* is read at IR 210.  Before, IR 186-499 read zeros.  IR 500 and up answers
+  with an exception, so nothing reads there.
 * Load power and energy are the inverter's own: `Pload` (IR 170) and `Eload_day` / `Eload_all`
   (IR 171-173).  `Pload_home` (IR 114) is the LCD home page's load figure.
 * *Over-current count* (`OcpCount`) moved between firmware versions.  It is IR 67 up to FAAB-25xx and
@@ -289,6 +314,7 @@ only the `gridboss_*` groups, as its registers mean other things.
 | `grid` | All | Grid readings, CT and grid settings |
 | `grid_protection` | 18kPV | Grid connect window, trip table, grid type and standard, output limits |
 | `ac_charge` | All | Charging the battery from the grid (below) |
+| `quick_charge` | 18kPV, 12000XP, 6000XP | *Quick charge time* and *Quick charge time left*; the switches *Quick charge* and *Battery backup charge* are on the 18kPV only |
 | `ac_first` | 12000XP, 6000XP | The three AC First windows (HR 152-157) and *AC first window active* (IR 126 bit 8).  The 18kPV and XR 60 have no AC First |
 | `generator` | All | Generator readings and settings, and micro-grid |
 | `ac_couple` | All | AC couple (below) |
@@ -312,15 +338,15 @@ Some of them need a word more:
 * `ac_charge`: *AC charge based on* and the 18kPV's *AC charge wait for start threshold* are in each
   `_only.yaml`.  On the 18kPV, *AC charge based on* chooses SOC or voltage for
   generator charging too.  *AC charge wait for start threshold* on means charging waits for *AC charge start
-  SOC* or *AC charge start voltage*; off, it starts whenever the battery is below the end SOC, or
+  SOC* or *AC charge start voltage*, and then goes at any hour, whatever the windows say; off, within the windows, it starts whenever the battery is below the end SOC, or
   2.0 V below the end voltage.
 * `ac_couple`: *AC couple active* (IR 77 bit 2) means enabled and engaged, on the 12000XP and 6000XP.
   It's hidden on the 18kPV, where it only repeats the *AC couple* switch.
 * `gridboss_smart_ports` includes `common/gridboss_smart_port.yaml` once per port, and
   `gridboss_smart_load.yaml` or `gridboss_ac_couple.yaml` by what `dongle.yaml` says the port is used for.
 * `smart_load`: *Smart load active* (IR 77 bit 4) means the port is switched on, whether or not
-  anything draws power; *Smart load power* (IR 232) says how much.  Both are hidden on the 18kPV, and
-  read 0 on 12000XP firmware before ceaa-07xx even while the port is on.  They are provisional,
+  anything draws power; *Smart load power* (IR 232) says how much.  The first is hidden on the 18kPV, where it
+  only repeats the *Smart load* switch.  Both read 0 on 12000XP firmware before ceaa-07xx even while the port is on.  They are provisional,
   pending a test on a real unit with a smart load.
 * `common/webui.yaml` is not a group but the optional web interface, which `core.yaml` includes only when
   `web_interface` is true.  Its page is in `common/webui/` and its component in `common/components/`.

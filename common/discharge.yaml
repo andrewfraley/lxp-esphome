@@ -24,6 +24,9 @@ substitutions:
   VbatStartDerating_internal: true
   RecoveryThresholdSOC_internal: true
   RecoveryThresholdVolt_internal: true
+  # The first communication firmware (HR 9 high byte) that uses them.
+  RecoveryThresholdSOC_since: 0
+  RecoveryThresholdVolt_since: 0
   stSysEnable_DischgCtrlType_internal: true
   DischgOperatingMode_internal: true
 
@@ -235,11 +238,13 @@ number:
     modbus_controller_id: inverter_1_hold
     # what: SOC margin above the discharge cut-off that must be regained before discharge resumes, 1
     #       %. Boot 10 % on the 12000XP and 6000XP (= 6000XP manual's +10 %); editor / writes 2-100
-    #       %. Not the Modbus PDF's `BatLowBack*` (HR 163/165). Not served on the 18kPV.
+    #       %. Not the Modbus PDF's `BatLowBack*` (HR 163/165). 18kPV: 5-80 %, default 5 %, used from
+    #       FAAB-2Axx.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#6000xp
     # note: Other ESPHome projects may have labeled this hysteresis_soc
-    # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, which reads 0 here
+    # note: 18kPV: unknown before FAAB-2Axx, where the margin is a fixed 5 % or 2.0 V. From there on
+    #       it also counts for forced discharge, AC charge and the system charge limits
     # note: A margin above the discharge cut-off SOC that must be regained before discharge resumes,
     #       not an absolute level (not HR 163/165)
     # note: 12000XP: the HMI shows it in SOC discharge mode
@@ -253,21 +258,25 @@ number:
     value_type: U_WORD
     unit_of_measurement: '%'
     mode: box
-    min_value: 2  # manual silent, firmware enforces 2
-    max_value: 100  # manual silent, firmware enforces 100
+    min_value: ${RecoveryThresholdSOC_min}
+    max_value: ${RecoveryThresholdSOC_max}
     step: 1
+    lambda: |-
+      return ${RecoveryThresholdSOC_since} == 0 || id(hr009_internal).state >= (${RecoveryThresholdSOC_since} << 8) ? x : NAN;
     write_lambda: |-
-      id(write_holding).execute(item->write_address(), lroundf(x));
+      if (${RecoveryThresholdSOC_since} == 0 || id(hr009_internal).state >= (${RecoveryThresholdSOC_since} << 8)) id(write_holding).execute(item->write_address(), lroundf(x));
+      else id(refuse_too_old).execute(item->write_address());
       item->publish_state(x);
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: Voltage margin above the discharge cut-off before discharge resumes, 0.1 V. Boot 3.0 V
-    #       on the 12000XP and 6000XP (= 6000XP manual's +3 V); range 1.0-25.0 V. Not served on the
-    #       18kPV.
+    #       on the 12000XP and 6000XP (= 6000XP manual's +3 V); range 1.0-25.0 V. 18kPV: 2.0-10.0 V,
+    #       default 2.0 V, used from FAAB-2Axx.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#6000xp
-    # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, which reads 0 here
+    # note: 18kPV: unknown before FAAB-2Axx, where the margin is a fixed 5 % or 2.0 V. From there on
+    #       it also counts for forced discharge, AC charge and the system charge limits
     # note: A margin above the discharge cut-off voltage before discharge resumes, not an absolute
     #       level
     # note: 12000XP: the HMI shows it in voltage discharge mode
@@ -282,12 +291,15 @@ number:
     unit_of_measurement: 'V'
     device_class: voltage
     mode: box
-    min_value: 1  # manual silent, firmware enforces 1
-    max_value: 25  # manual silent, firmware enforces 25
+    min_value: ${RecoveryThresholdVolt_min}
+    max_value: ${RecoveryThresholdVolt_max}
     step: 0.1
     multiply: 10
+    lambda: |-
+      return ${RecoveryThresholdVolt_since} == 0 || id(hr009_internal).state >= (${RecoveryThresholdVolt_since} << 8) ? x : NAN;
     write_lambda: |-
-      id(write_holding).execute(item->write_address(), lroundf(x * 10));
+      if (${RecoveryThresholdVolt_since} == 0 || id(hr009_internal).state >= (${RecoveryThresholdVolt_since} << 8)) id(write_holding).execute(item->write_address(), lroundf(x * 10));
+      else id(refuse_too_old).execute(item->write_address());
       item->publish_state(x);
       return {};
 
