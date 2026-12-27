@@ -1096,7 +1096,7 @@ byte of HR 10 (`hr010_internal`). Until they are read, the entity is unknown and
 The YAMLs were last brought in line with lxp-firmware `main` at:
 
     analysis-base: 490bf03
-    ahead of base: 4e4ce39 (the ranges that follow the rating and the grid)
+    ahead of base: 439f4aa (the ranges that follow the rating and the grid)
 
 That is the commit whose `fields.md` and per-register docs the YAMLs match.
 If later commits are applied out of turn, list them on an `ahead of base:` line
