@@ -189,10 +189,12 @@ select:
     # what: Parallel role / system type, enum, with per-model value sets. 12000XP and 6000XP: 0 not
     #       parallel (default), 1 single-phase parallel, 3 three-phase parallel; 2 (slave) is
     #       refused. 18kPV: 0 `2 x 208 master`, 1 `1 phase master` (also a single unit), 2 slave, 3
-    #       `3 phase master`; a write of 0 is refused (4 stores 0). On the 12000XP a write also sets
-    #       HR 110 bit 3, HR 113, HR 176 and HR 177.
+    #       `3 phase master`; a write of 0 is refused. From FAAB-16xx `2 x 208 master` is 4, written and
+    #       read. On the 12000XP and 6000XP a write also sets HR 110 bit 3, HR 113, HR 176 and HR 177.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/parallel.md
     # note: side effects: 0/1 force HR 113 = 1; 1/3 set Battery Shared, 0 clears it.
+    # note: Single phase and Three phase also turn Battery shared on and take the limits for grid (HR 176)
+    #       and generator (HR 177) power away
     # note: ⚠️ 12000XP: choosing Not parallel (0) restarts the inverter
     id: SetSystemType
     name: 'Parallel system type'

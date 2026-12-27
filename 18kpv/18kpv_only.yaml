@@ -113,11 +113,11 @@ select:
     # what: Parallel role / system type, enum, with per-model value sets. 12000XP and 6000XP: 0 not
     #       parallel (default), 1 single-phase parallel, 3 three-phase parallel; 2 (slave) is
     #       refused. 18kPV: 0 `2 x 208 master`, 1 `1 phase master` (also a single unit), 2 slave, 3
-    #       `3 phase master`; a write of 0 is refused (4 stores 0). On the 12000XP a write also sets
-    #       HR 110 bit 3, HR 113, HR 176 and HR 177.
+    #       `3 phase master`; a write of 0 is refused. From FAAB-16xx `2 x 208 master` is 4, written and
+    #       read. On the 12000XP and 6000XP a write also sets HR 110 bit 3, HR 113, HR 176 and HR 177.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/parallel.md#18kpv
-    # note: The factory refuses a write of 0, so 2 x 208 master is shown but not written from here
-    #       (4 would store 0, docs/31 Q18, but that relies on a factory quirk)
+    # note: 2 x 208 master reads 4 from FAAB-16xx and 0 before (docs/31 Q18).  It is shown but not
+    #       written from here: older firmware refuses it
     id: SetSystemType
     name: 'Parallel system type'
     icon: mdi:account-supervisor
@@ -125,13 +125,17 @@ select:
     address: 112
     value_type: U_WORD
     optionsmap:
-      '2 x 208 master': 0
       'Single phase master': 1
       'Slave': 2
       'Three phase master': 3
+      '2 x 208 master': 4
+    lambda: |-
+      // Before FAAB-16xx it reads 0.
+      if (x == 0) return {"2 x 208 master"};
+      return {};
     write_lambda: |-
-      // The factory refuses a write of 0 (docs/31 Q18): don't send it.
-      if (value == 0) { ESP_LOGW("lxp", "HR 112: 2 x 208 master can't be set over Modbus"); return {}; }
+      // Older firmware refuses it (docs/31 Q18): don't send it.
+      if (value == 4) { ESP_LOGW("lxp", "HR 112: 2 x 208 master isn't set from here"); return {}; }
       id(write_holding).execute(item->write_address(), value);
       item->publish_state(x);
       return {};

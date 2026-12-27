@@ -546,7 +546,9 @@ switch:
     modbus_controller_id: inverter_1_hold
     # what: Battery-shared enable for a parallel system on one battery bank. On the 12000XP, writing
     #       HR 112 = 1 or 3 sets it and HR 112 = 0 clears it, and with HR 112 ≠ 0 it widens the HR
-    #       101/102 limits to system totals. The master-broadcast behaviour is not traced.
+    #       101/102 limits to system totals. 18kPV: while it is on, a slave shows the master's voltage and
+    #       SOC, even with a battery of its own. Off, the 12000XP and 6000XP copy hardly any settings
+    #       between units.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#6000xp

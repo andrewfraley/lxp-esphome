@@ -235,8 +235,6 @@ It is close to the 18kPV, and most entities are the same.  What to know:
 * **The battery packs** are published as on every model (MAPPING.md rule 3a).
 * ***Quick charge*** starts a charge from the grid for 60 minutes.  *Quick charge time* can be changed only while it is
   on, counts down, and can't be set to 0: turn *Quick charge* off instead.  The 18kPV works the same way.
-* **Parallel system type** offers *2 x 208 master* as 4.  We don't know if the inverter then reads back 4,
-  or 0 as the 18kPV does.  A 0 shows nothing.
 
 ## EG4 GridBOSS
 
@@ -274,6 +272,25 @@ It isn't an inverter, and shares only the device itself with the other models.  
   frequency; the busbar rating; and *Reset all settings to default*, which would switch off the smart ports.
 * **Web interface:** the Overview tab has a card for the grid, the two loads, the generator and each smart
   port in use, and one for what the inverter says about the battery and PV.
+
+## Units in parallel, and with a GridBOSS
+
+From running the factory firmware in emulation, not from real units.  The full answers, for each model, are in
+[lxp-firmware](https://github.com/jsharkey/lxp-firmware/blob/main/docs/wiring/ARM-UART5-dongle/generated/protocol.md).
+
+* **A setting changed on one unit is copied to the others**, slave or master, and the last change wins.  The other
+  dongles show it at their next read of the settings.  On the 18kPV and XR 60 most settings take a while to
+  arrive, and *Parallel system type* and the grid protection limits aren't copied.  On the 12000XP and 6000XP most are
+  copied only while *Battery shared* is on.
+* **Grid power on the 18kPV and XR 60 is an average**: every unit shows the mean of the CT readings of all units on
+  its phase.  With one CT per phase, the dongles add up to the true value.
+* **Battery values can be another unit's.**  On the 18kPV and XR 60 a slave with *Battery shared* on shows the
+  master's voltage and SOC, even if it has a battery of its own.  On the 12000XP and 6000XP that happens only to a unit
+  with no battery communication of its own.
+* **To notice a lost unit** on the 18kPV, watch *Parallel inverter count*.  The SOC of the lost master stays for a while.
+* **With a GridBOSS**, the 18kPV and XR 60 take grid power and *Generator power* from it, as this unit's share.  The unit's own
+  *AC couple* and *Smart load* switches no longer decide.  The 12000XP doesn't work with a GridBOSS, and most likely the
+  6000XP doesn't either.
 
 ## Read-only settings
 
