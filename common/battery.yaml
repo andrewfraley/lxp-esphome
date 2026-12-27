@@ -12,6 +12,9 @@
 
 substitutions:
   BatStatus_INV_internal: true
+  BatChargeAllowed_internal: false
+  BatDischargeAllowed_internal: false
+  BatForceChargeRequest_internal: false
   # The first communication firmware (HR 9 high byte) that has it; 0: all of them.
   SOH_since: 0
   CycleCnt_BMS_since: 0
@@ -23,12 +26,13 @@ text_sensor:
     modbus_controller_id: inverter_1
     # what: The inverter's battery-state summary (12000XP HMI `BatState`, shown as a decimal
     #       integer). Bits seen in black-box CAN tests: `0x10` from the BMS's `0x35C` bits 4/5,
-    #       `0x02` from bit 6, `0x01` from bit 7; lead-acid gives 3. Not served on the 18kPV.
+    #       `0x02` from bit 6, `0x01` from bit 7; lead-acid gives 3.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md
     # note: Other ESPHome projects may have labeled this battery_status_inv or
     #       lux_battery_status_text
-    # note: Published on the 12000XP. Internal on the 6000XP, where it is rated low (it differed
-    #       from the 12000XP in some parity runs), and on the 18kPV, which reads 0 here
+    # note: Published on the 12000XP. Internal on the 6000XP, where it is rated medium (it differs
+    #       from the 12000XP in some parity runs), and on the 18kPV and XR 60, which show its bits
+    #       (BatChargeAllowed and so on)
     id: BatStatus_INV
     name: 'Battery status (inverter summary) (raw)'
     internal: ${BatStatus_INV_internal}
@@ -595,6 +599,59 @@ sensor:
     filters: [{multiply: 0.1}]
 
 binary_sensor:
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: Whether the battery may be charged now: bit 0 of the inverter's own summary of the
+    #       battery state.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#18kpv
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#xr-60
+    # note: Off can come from the battery or from a limit of the inverter's own, such as a full battery
+    #       or the system charge limit
+    # note: Internal on the 6000XP, where IR 95 is only medium
+    id: BatChargeAllowed
+    name: 'Battery charge allowed'
+    internal: ${BatChargeAllowed_internal}
+    icon: mdi:battery-arrow-up
+    entity_category: diagnostic
+    register_type: read
+    address: 95
+    bitmask: 0x0001
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: Whether the battery may be discharged now: bit 1 of the inverter's own summary of the
+    #       battery state.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#18kpv
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#xr-60
+    # note: Off can come from the battery or from the inverter
+    # note: Internal on the 6000XP, where IR 95 is only medium
+    id: BatDischargeAllowed
+    name: 'Battery discharge allowed'
+    internal: ${BatDischargeAllowed_internal}
+    icon: mdi:battery-arrow-down
+    entity_category: diagnostic
+    register_type: read
+    address: 95
+    bitmask: 0x0002
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: The battery asks for a forced charge: bit 4 of the inverter's own summary of the battery
+    #       state.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#18kpv
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#xr-60
+    # note: From the firmware and EG4's site (BMS Force Charge). Nobody has compared it with a battery
+    #       that was asking
+    # note: Internal on the 6000XP, where IR 95 is only medium
+    id: BatForceChargeRequest
+    name: 'Battery requests charge'
+    internal: ${BatForceChargeRequest_internal}
+    icon: mdi:battery-alert-variant-outline
+    entity_category: diagnostic
+    register_type: read
+    address: 95
+    bitmask: 0x0010
   - platform: template
     # what: The BMS's fault/protection word, passed through raw (screens call it `BMSEvent1` and
     #       show it as a decimal number); on the 12000XP its bits are the `0x359` protection bits

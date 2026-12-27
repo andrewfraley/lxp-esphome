@@ -8,7 +8,7 @@ python3 tools/dongle_data.py --esphome ../lxp-esphome
 ```
 
 A *rated high but isn't published* line that isn't explained here is new and needs a decision.  Last
-checked against lxp-firmware `cbbe310`.
+checked against lxp-firmware `734fbe7`.
 
 ## Waiting for the owner
 
@@ -29,7 +29,6 @@ Nothing is wrong with these ratings.  Each would add an entity, and most need a 
 | `MeterBrand` | HR 1 bits 1-2 | 18kPV | New: the brand of the grid meter |
 | `ClearFunction` | HR 114 | 18kPV | New: a command that clears the parallel system's fault code |
 | `EpsRetryCountdown` | IR 175 | 18kPV | New: seconds until the EPS output retries after an overload |
-| `BatStatus_INV` | IR 95 | 12000XP, 18kPV, XR 60 | New: whether the battery may charge and discharge, or asks for a charge. Only medium on the 6000XP. IR 87, listed here before, is only medium: EG4's own site reads IR 95 |
 | `BatParallelNum` | IR 96 | 12000XP, 6000XP, 18kPV | New: how many battery packs the BMS reports |
 | `BatCellParaNum` | HR 133 high byte | 6000XP | New: battery packs in parallel, panel setting 03, for lithium types 30 and 31 |
 | `RunTrace` | IR 6 high byte | 18kPV | New: a code for what the inverter is waiting for. Useful only with its table of answers, in lxp-firmware docs/76 |
@@ -77,6 +76,7 @@ Nothing is wrong with these ratings.  Each would add an entity, and most need a 
 | `Time_*` | HR 12-14 | Only written, by the clock sync and *Force sync time* |
 | `…Hour`, `…Minute` | HR 68-73, 76-81, 84-89, 152-157, 209-212, 256-259, 269-274, 370-375 | One time entity for each pair (rule 14) |
 | `ResetSetting_InvReboot`, `ResetSetting_AlltoDefault` | HR 11 bits 7 and 1 | *Restart inverter*, *Reset all settings to default* |
+| `BatStatus_INV` | IR 95 | *Battery charge allowed*, *Battery discharge allowed* and *Battery requests charge* on the 12000XP, 18kPV and XR 60. The 12000XP also has the raw word |
 | `AFCIAlarmClr` | HR 179 bit 2 | *Clear PV arc fault* |
 | `CTSampleRatio_high` | HR 110 bits 12-13 | *CT ratio*, together with bits 5-6 |
 | `Pack…` | IR 5000-5119 | The battery packs' own devices (rule 3a) |

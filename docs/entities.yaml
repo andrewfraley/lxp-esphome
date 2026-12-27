@@ -390,6 +390,12 @@ binary_sensor:
     12000xp, 6000xp: {"name": "Smart load active", "icon": "mdi:power-socket", "category": "diagnostic", "register": "IR 77 & 0x10"}
   AFCIFlag_ArcAlarm:
     12000xp, 6000xp: {"name": "PV arc-fault alarm", "category": "diagnostic", "class": "problem", "register": "IR 144 & 0xF"}
+  BatChargeAllowed:
+    12000xp, 18kpv, xr60: {"name": "Battery charge allowed", "icon": "mdi:battery-arrow-up", "category": "diagnostic", "register": "IR 95 & 0x1"}
+  BatDischargeAllowed:
+    12000xp, 18kpv, xr60: {"name": "Battery discharge allowed", "icon": "mdi:battery-arrow-down", "category": "diagnostic", "register": "IR 95 & 0x2"}
+  BatForceChargeRequest:
+    12000xp, 18kpv, xr60: {"name": "Battery requests charge", "icon": "mdi:battery-alert-variant-outline", "category": "diagnostic", "register": "IR 95 & 0x10"}
   FaultCode_BMS_summary:
     inverters: {"name": "Battery fault codes summary", "category": "diagnostic", "class": "problem"}
   FaultCode_summary:
