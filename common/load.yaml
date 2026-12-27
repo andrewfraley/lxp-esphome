@@ -31,9 +31,9 @@ sensor:
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: Total load power, whole W, clamped at 0: on the 12000XP, Peps (IR 24) plus the Grid-tab
-    #       on-grid load, minus AC-couple inflow, filtered; on the 18kPV, one of three branches
-    #       (grid, AC couple, generator), unfiltered, and the figure IR 171-173 integrate. 6000XP:
-    #       served, meaning not traced.
+    #       on-grid load, minus AC-couple inflow, filtered; on the 18kPV, one of three branches (grid,
+    #       AC couple, generator), unfiltered, and the figure IR 171-173 integrate. 6000XP: as the
+    #       12000XP.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/load-power.md#18kpv
     # note: Other ESPHome projects may have labeled this p_load_ongrid; despite that name it is the
     #       total load, not only the on-grid part

@@ -326,10 +326,10 @@ number:
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: Low-battery **warning** voltage (not the discharge cut-off, which is HR 100), 0.1 V,
-    #       used when discharge control (HR 120 bits 4-5) is by voltage. Writes accept `max(40.0 V,
-    #       HR 100)` to 56.0 V on the 12000XP and 6000XP (default 44.0 V); not served on the 18kPV.
-    #       The alarm path that consumes it is not traced.
+    # what: Low-battery **warning** voltage (not the discharge cut-off, which is HR 100), 0.1 V, used
+    #       when discharge control (HR 120 bits 4-5) is by voltage. Writes accept `max(40.0 V, HR
+    #       100)` to 56.0 V on the 12000XP and 6000XP (default 44.0 V); not served on the 18kPV. It
+    #       raises warning W026 after 1 s, until the battery is HR 254 (default 3.0 V) above it.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#6000xp
     # note: Other ESPHome projects may have labeled this battery_warning_voltage
@@ -358,8 +358,8 @@ number:
     modbus_controller_id: inverter_1_hold
     # what: Low-battery **warning** SOC (not the cut-off, which is HR 125), integer %, used when
     #       discharge control is by SOC. Writes accept `HR 125` to 100 % on the 12000XP and 6000XP
-    #       (default 20 %), wider than the manuals' 0-90 %; not served on the 18kPV. The alarm path
-    #       is not traced.
+    #       (default 20 %), wider than the manuals' 0-90 %; not served on the 18kPV. It raises warning
+    #       W026 after 1 s, until the SOC is HR 253 (default 10 %) above it.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#6000xp
     # note: Other ESPHome projects may have labeled this battery_warning_soc
@@ -568,7 +568,8 @@ switch:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: Charge-last enable: battery charging gets the lowest priority for solar. Shown on the
-    #       18kPV only; stored on the others. Priority behaviour not traced.
+    #       18kPV only; stored on the others. The battery gets solar power only when the output is
+    #       within about 50 W of its limit.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#xr-60
     # note: Other ESPHome projects may have labeled this charge_last or flag_charge_last

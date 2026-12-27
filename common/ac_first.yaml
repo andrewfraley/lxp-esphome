@@ -72,9 +72,9 @@ binary_sensor:
 datetime:
   - platform: template
     # what: Start hour (0-23) of AC-First window P1, the low byte of HR 152. Inside a window (start
-    #       inclusive, end exclusive, wrapping past midnight) the grid takes the loads; on the
-    #       12000XP and 6000XP the ARM's window verdict is IR 126 bit 8. What the power stages then
-    #       do is not traced here. Served on the 12000XP and 6000XP; not on the 18kPV (reads 0).
+    #       inclusive, end exclusive, wrapping past midnight) the grid takes the loads; on the 12000XP
+    #       and 6000XP the ARM's window verdict is IR 126 bit 8. The battery then isn't discharged,
+    #       and solar power charges it. Served on the 12000XP and 6000XP; not on the 18kPV (reads 0).
     #       Start minute (0-59) of window P1, the high byte of HR 152. Otherwise as HR 152 lo.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-first.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-first.md#6000xp

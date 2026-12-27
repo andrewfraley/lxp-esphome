@@ -540,10 +540,10 @@ switch:
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: Turns the inverter's internal neutral-to-ground bond on or off (a fixed bond, per the
-    #       manuals; the relay action is not traced). 6000XP factory restore leaves it clear (off),
-    #       which agrees with Lux p.35 and not with the 6000XP manual v1.7.3's "Enable" default. No
-    #       18kPV screen.
+    # what: Turns the inverter's internal neutral-to-ground bond on or off (the relay closes only
+    #       while the inverter runs off grid; 18kPV: from DSP 0x17, on newer boards). 6000XP factory
+    #       restore leaves it clear (off), which agrees with Lux p.35 and not with the 6000XP manual
+    #       v1.7.3's "Enable" default. No 18kPV screen.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#6000xp
     # note: Other ESPHome projects may have labeled this FunctionEn3_NPeRlyEn

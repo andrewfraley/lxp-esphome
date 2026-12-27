@@ -181,7 +181,9 @@ switch:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: Green function (idle power saving) enable, not named by the Modbus PDF. 12000XP HMI and
-    #       6000XP manual. The 60 W / 10 min cut-off is not traced.
+    #       6000XP manual. Off grid only: the output goes off after 10 s under 2.5 W (12000XP) or 1 W
+    #       (6000XP), then tests for a load every 3 s. The manuals' 60 W and 10 min aren't in the
+    #       firmware.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#6000xp
     # note: Other ESPHome projects may have labeled this green_mode or flag_green_mode
