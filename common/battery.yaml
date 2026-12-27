@@ -327,6 +327,7 @@ sensor:
     #       max_charge_current
     # note: 12000XP, 6000XP: it can read well below what the battery asked for, since it's tapered
     #       near full
+    # note: 6000XP before ccaa-xx0Cxx serves 0.01 A (BatCurrent_BMS_tenths_since)
     id: MaxChgCurr
     name: 'Battery charge current maximum'
     icon: mdi:battery-arrow-up
@@ -339,6 +340,12 @@ sensor:
     state_class: measurement
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+    lambda: |-
+      // x is the register itself: 0.1 A, or 0.01 A on older firmware.
+      const int since = ${BatCurrent_BMS_tenths_since};
+      if (since == 0) return x;
+      if (std::isnan(id(hr009_internal).state)) return NAN;
+      return ((int) id(hr009_internal).state >> 8) < since ? x / 10.0f : x;
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: The battery's discharge-current limit, in 0.1 A (as IR 81). 12000XP and 6000XP: a
@@ -350,6 +357,7 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#xr-60
     # note: Other ESPHome projects may have labeled this max_discharge_current or
     #       lux_bms_limit_discharge
+    # note: 6000XP before ccaa-xx0Cxx serves 0.01 A (BatCurrent_BMS_tenths_since)
     id: MaxDischgCurr
     name: 'Battery discharge current maximum'
     icon: mdi:battery-arrow-down
@@ -362,6 +370,12 @@ sensor:
     state_class: measurement
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+    lambda: |-
+      // x is the register itself: 0.1 A, or 0.01 A on older firmware.
+      const int since = ${BatCurrent_BMS_tenths_since};
+      if (since == 0) return x;
+      if (std::isnan(id(hr009_internal).state)) return NAN;
+      return ((int) id(hr009_internal).state >> 8) < since ? x / 10.0f : x;
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: Working charge voltage, 0.1 V: on the 12000XP (and the 6000XP, by parity) it's the lower
