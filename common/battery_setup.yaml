@@ -401,6 +401,8 @@ select:
     #       state. A change of battery type loads no other register; the config is saved
     # note: 6000XP: switching to Lead-Acid or No battery also loads HR 99 = 56.4 V, HR 120 = 0
     #       (voltage control) and HR 147/204 = 350 Ah
+    # note: ⚠️ 6000XP with ccaa-xx0Axx to -xx0Dxx: any write to HR 0 resets the battery limits, HR 101, 102
+    #       and 105 among them (docs/DETAILS.md)
     id: BatteryType
     name: 'Battery type'
     icon: mdi:battery-unknown
@@ -445,6 +447,8 @@ select:
     #       With Custom, set HR 147 directly
     # note: Lead-acid only (rule 8). 12000XP: the HMI shows the row only with Battery Type
     #       Lead-acid. 6000XP: the LCD's setting 03 shows the capacity only with a lead-acid battery
+    # note: ⚠️ 6000XP with ccaa-xx0Axx to -xx0Dxx: any write to HR 0 resets the battery limits, HR 101, 102
+    #       and 105 among them (docs/DETAILS.md)
     id: LeadAcidCapacity
     name: 'Battery capacity preset (lead-acid)'
     internal: ${LeadAcidCapacity_internal}

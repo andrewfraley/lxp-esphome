@@ -25,6 +25,8 @@ number:
     # note: A raw number, as the 6000XP LCD shows it: the brand names are rated medium (2 Pylon, 6
     #       Luxpower, 8 Dyness) or conflict (0, 1: the manual says both 0 and 1 for EG4), so none is
     #       mapped (rule 3). The factory accepts 0-31
+    # note: ⚠️ 6000XP with ccaa-xx0Axx to -xx0Dxx: any write to HR 0 resets the battery limits, HR 101, 102
+    #       and 105 among them (docs/DETAILS.md)
     id: LithiumType
     name: 'Battery protocol (raw)'
     icon: mdi:battery-unknown

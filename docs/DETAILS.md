@@ -200,6 +200,14 @@ section, where its 6000XP rating is.  The rules above apply, plus:
   ccaa-xx12xx, and the leg voltages of grid and generator before ccaa-xx0Cxx.  The smart load and AC couple powers
   read 0 before inverter firmware 0E.  *Import from grid power limit* and the two recovery margins do nothing before
   inverter firmware 12.
+* ⚠️ **On ccaa-xx0Axx to -xx0Dxx, changing *Battery type*, *Battery protocol (raw)* or *Battery capacity preset
+  (lead-acid)* resets other battery settings to their defaults**, even if you pick the value it already has.
+  They share one register (HR 0), and the firmware does this on any write to it: *Battery absorb voltage
+  (lead-acid)*, *Battery charge current limit*, *Battery discharge current limit*, *Battery discharge on-grid
+  end SOC*, *AC charge current limit* and *Generator charge current limit*; on 0A and 0B also *Battery capacity
+  (lead-acid)*, and on 0D *System charge SOC limit* and *System charge voltage limit*. Note your settings first,
+  and set them again afterwards. ccaa-xx10xx and newer don't do this. Found by running the firmware in
+  emulation, not on a real inverter.
 * HR 11 always reads 0 on the 6000XP, but its commands work in emulation, so *Reset all settings to default*
   and *Restart inverter* are there. Neither has been tried on a real 6000XP.
 
