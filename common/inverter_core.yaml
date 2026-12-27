@@ -186,6 +186,8 @@ switch:
     #       firmware.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#6000xp
+    # note: ⚠️ 12000XP and 6000XP: off grid, small loads such as chargers or a router on standby can lose
+    #       power
     # note: Other ESPHome projects may have labeled this green_mode or flag_green_mode
     # note: The analysis names the register (FunctionEn1) but not this bit, hence _b14
     # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, where the same
