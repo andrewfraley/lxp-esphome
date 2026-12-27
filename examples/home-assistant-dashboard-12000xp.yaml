@@ -144,6 +144,17 @@ sections:
           - entity: sensor.12000xp_rectifier_power
             name: AC Charge Power
       - type: entities
+        title: Battery Status
+        entities:
+          - entity: binary_sensor.12000xp_battery_charge_allowed
+            name: Charging Allowed
+          - entity: binary_sensor.12000xp_battery_discharge_allowed
+            name: Discharging Allowed
+          - entity: binary_sensor.12000xp_battery_requests_charge
+            name: Battery Requests Charge
+          - entity: sensor.12000xp_quick_charge_time_left
+            name: Quick Charge Time Left
+      - type: entities
         entities:
           - entity: sensor.12000xp_temperature_t1
             name: Radiator 1 Temperature
