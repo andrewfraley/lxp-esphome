@@ -15,6 +15,8 @@ sensor:
     #       home_consumption2
     # note: The LCD home page's house-icon power (no EPS term). Pload (IR 170) is the figure the
     #       inverter integrates into Eload; they match only while AC couple is enabled
+    # note: 18kPV: worked out by the code for the inverter's own screen. While that shows a settings page, this
+    #       keeps its last value, and so does Pload (IR 170) with AC couple on (lxp-firmware docs/31 Q90)
     # note: Other configs of ours labeled this Pload_ongrid
     # note: In a parallel system from FAAB-21xx on, the whole system's load divided by the number of
     #       units

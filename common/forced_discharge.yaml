@@ -80,6 +80,8 @@ number:
     #       on the 12000XP or 6000XP.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/schedules.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/schedules.md#xr-60
+    # note: ⚠️ 18kPV from FAAB-2Axx: inside a forced discharge window the battery goes down to this value even
+    #       if the on-grid end SOC (HR 105) is higher. Before, the higher of the two counted
     # note: Other ESPHome projects may have labeled this forced_discharge_soc_limit
     id: ForcedDischgSOCLimit
     name: 'Forced discharge end SOC'

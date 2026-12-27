@@ -78,6 +78,8 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/off-grid-output.md#xr-60
     # note: Other ESPHome projects may have labeled this eps_power, lux_power_to_eps or
     #       eps_active_power
+    # note: 18kPV from FAAB-1Exx, off grid: the parallel master, or a unit with a GridBOSS, reads the group's
+    #       load divided by the number of units
     id: Peps
     name: 'EPS power'
     icon: mdi:power-plug-battery

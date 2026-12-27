@@ -39,6 +39,8 @@ sensor:
     # note: Other ESPHome projects may have labeled this Pac_couple
     # note: 18kPV: unsigned by construction (inbound magnitude only). Same value as IR 123 while
     #       AC couple is enabled
+    # note: 18kPV: keeps its last value while the inverter's own screen shows a settings page (lxp-firmware
+    #       docs/31 Q90)
     # note: 6000XP: provisional user override in the analysis. Not checked on a real unit yet on any
     #       model
     id: Paccouple
