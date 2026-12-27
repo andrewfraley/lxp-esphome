@@ -2,14 +2,10 @@
 # supports_fans: true, the 12000XP and 6000XP; ids are shared across the files.  The 18kPV
 # and XR 60 don't serve them.
 #
-# What differs between models comes from substitutions, set in the model YAML: the slopes are published
-# where <id>_internal is false, and the lowest speeds have no default.
+# What differs between models comes from substitutions, set in the model YAML: the lowest speeds have
+# no default.
 #
 # Fans 4 and 5 (HR 246-247) are in 12000xp_only.yaml.
-
-substitutions:
-  Fan1Slope_internal: true
-  Fan2Slope_internal: true
 
 sensor:
   # what: Internal copy of the whole HR 178 word, for read-modify-write of its fields or as a
@@ -28,7 +24,7 @@ number:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md#6000xp
     # note: 6000XP: Range 20-100 %, the factory's and the manual's. Bit 0 of the byte (the fan
-    #       slope, rated medium here) is kept as last read
+    #       slope, *Fan 1 slope*) is kept as last read
     id: Fan1MaxSpeed
     name: 'Fan 1 max speed'
     icon: mdi:fan
@@ -56,7 +52,7 @@ number:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md#6000xp
     # note: 6000XP: Range 20-100 %, the factory's and the manual's. Bit 0 of the byte (the fan
-    #       slope, rated medium here) is kept as last read
+    #       slope, *Fan 2 slope*) is kept as last read
     id: Fan2MaxSpeed
     name: 'Fan 2 max speed'
     icon: mdi:fan
@@ -85,10 +81,9 @@ switch:
     # what: Fan 1 custom-cap enable: when set, the fan task caps fan 1 at `Fan1MaxSpeed`; when
     #       clear, the cap is 100 %. 12000XP and 6000XP; the 18kPV doesn't serve HR 178.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md
-    # note: Published on the 12000XP. Internal on the 6000XP, where it is rated medium
+    # note: 6000XP: panel setting 24 `FAN1 SLOP` (Fan1 Slope: Enable/Disable), default disabled
     id: Fan1Slope
     name: 'Fan 1 slope'
-    internal: ${Fan1Slope_internal}
     icon: mdi:fan-chevron-up
     entity_category: config
     register_type: holding
@@ -106,10 +101,9 @@ switch:
     modbus_controller_id: inverter_1_hold
     # what: Fan 2 custom-cap enable, same as fan 1 (high byte).
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md
-    # note: Published on the 12000XP. Internal on the 6000XP, where it is rated medium
+    # note: 6000XP: panel setting 24 `FAN2 SLOP` (Fan2 Slope: Enable/Disable), default disabled
     id: Fan2Slope
     name: 'Fan 2 slope'
-    internal: ${Fan2Slope_internal}
     icon: mdi:fan-chevron-up
     entity_category: config
     register_type: holding

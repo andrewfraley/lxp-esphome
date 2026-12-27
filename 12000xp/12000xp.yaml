@@ -256,8 +256,6 @@ substitutions:
   FunctionEn1_ubPVGridOffEn_internal: false
 
   # Fans (../common/fans.yaml).
-  Fan1Slope_internal: false
-  Fan2Slope_internal: false
   Fan1MaxSpeed_min: 10  # manual says 10, firmware enforces 10
   Fan2MaxSpeed_min: 10  # manual says 10, firmware enforces 10
 

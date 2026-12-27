@@ -885,9 +885,9 @@ switch:
   ExportPVOnly:
     18kpv, xr60: {"name": "Export PV only", "icon": "mdi:solar-power", "category": "config", "register": "HR 179 & 0x8"}
   Fan1Slope:
-    12000xp: {"name": "Fan 1 slope", "icon": "mdi:fan-chevron-up", "category": "config", "register": "HR 178 & 0x1"}
+    12000xp, 6000xp: {"name": "Fan 1 slope", "icon": "mdi:fan-chevron-up", "category": "config", "register": "HR 178 & 0x1"}
   Fan2Slope:
-    12000xp: {"name": "Fan 2 slope", "icon": "mdi:fan-chevron-up", "category": "config", "register": "HR 178 & 0x100"}
+    12000xp, 6000xp: {"name": "Fan 2 slope", "icon": "mdi:fan-chevron-up", "category": "config", "register": "HR 178 & 0x100"}
   Fan4Slope:
     12000xp: {"name": "Fan 4 slope", "icon": "mdi:fan-chevron-up", "category": "config", "register": "HR 246 & 0x100"}
   Fan5Slope:
