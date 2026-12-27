@@ -60,6 +60,7 @@ select:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/parallel.md#6000xp
     # note: Options in the words the other models use; the LCD's setting 21 shows NoPL, 1PH and 3PH.
     #       With Not parallel or Single phase, Parallel composed phase (HR 113) accepts only U phase
+    # note: ⚠️ 6000XP: choosing Not parallel (0) restarts the inverter
     id: SetSystemType
     name: 'Parallel system type'
     icon: mdi:account-supervisor

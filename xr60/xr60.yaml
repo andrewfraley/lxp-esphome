@@ -117,7 +117,7 @@ substitutions:
   GenChgEndSOC_min: 20  # manual silent, firmware enforces 1, EG4's app says 20
   MaxGenChgBatCurr_min: 0  # manual silent, firmware enforces 0
   MaxGenChgBatCurr_max: 2240  # manual silent, firmware enforces 2240, EG4's app says 4000
-  GenCoolTime_min: 0.1  # manual silent, firmware enforces 0.1
+  GenCoolTime_min: 0.4  # manual silent, firmware takes 0.1 but a restart makes it 0.4
   GenChgEndVolt_max: 118  # manual silent, firmware enforces 118
 
   # Grid (../common/grid.yaml).
@@ -162,7 +162,7 @@ substitutions:
   ACChgStartVolt_min: 75  # manual silent, firmware enforces 75
   ACChgStartVolt_max: 113  # manual silent, firmware enforces 113
   ACChgEndVolt_min: 80  # manual silent, firmware enforces 80
-  ACChgStartSOC_min: 0  # manual silent, firmware enforces 0
+  ACChgStartSOC_min: 5  # manual silent, firmware takes 0 but a restart makes it 5
   ACChgBatCurrent_max: 250  # internal here; not a proven range
   ACChgPowerCMD_max: 16.5  # manual silent, firmware enforces 16.5 at most
   ACChgEndVolt_max: 118  # manual silent, firmware enforces 118

@@ -403,6 +403,10 @@ select:
     #       (voltage control) and HR 147/204 = 350 Ah
     # note: ⚠️ 6000XP with ccaa-xx0Axx to -xx0Dxx: any write to HR 0 resets the battery limits, HR 101, 102
     #       and 105 among them (docs/DETAILS.md)
+    # note: ⚠️ 12000XP and 6000XP: a change also resets the charge voltage (HR 99), the capacity (HR
+    #       147, 204) and the AC charging mode (HR 120)
+    # note: ⚠️ 18kPV: any write restarts the inverter, even with the value it already has. XR 60:
+    #       the battery type alone doesn't
     id: BatteryType
     name: 'Battery type'
     icon: mdi:battery-unknown

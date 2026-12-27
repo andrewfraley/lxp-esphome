@@ -445,8 +445,10 @@ select:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/off-grid-output.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/off-grid-output.md#xr-60
     # note: Other ESPHome projects may have labeled this hold_eps_frequency_set
-    # note: 18kPV: Writing 60 also reloads the 60 Hz grid-protection defaults. From FAAB-18xx on, any
-    #       write reloads the frequency limits and times, and changes made to them are lost
+    # note: 18kPV: Writing 60 also reloads the 60 Hz grid-protection defaults. From FAAB-18xx on,
+    #       a change to 50 reloads the frequency limits and times too
+    # note: ⚠️ 18kPV and XR 60: a change also resets the frequency limits and times of the grid
+    #       protection. Writing the present value again changes nothing
     id: EPSFreqSet
     name: ${EPSFreqSet_name}
     icon: ${EPSFreqSet_icon}

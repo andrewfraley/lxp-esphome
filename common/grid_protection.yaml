@@ -1140,6 +1140,8 @@ select:
     #       no option: the Monitor Center calls it 220/127 V
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, which don't serve it (they
     #       read 0)
+    # note: ⚠️ 18kPV: any write restarts the inverter, and a change replaces the grid protection
+    #       limits
     id: GridType
     name: 'Grid nominal voltage'
     icon: mdi:transmission-tower
@@ -1189,6 +1191,8 @@ select:
     # note: Left out: 26-31 (Regulation 1-6), which load limits for a 60 Hz grid on a 50 Hz inverter. On
     #       FAAB-27xx and later 26 and 27 load CGC's and VDE 0126's limits, but the Monitor Center calls
     #       them Poland and Spain. 10 on US hardware from FAAB-1Fxx, a 50 Hz standard with no sure name
+    # note: ⚠️ 18kPV: any write restarts the inverter, and a change replaces the grid protection
+    #       limits
     id: GridRegulation
     name: 'Grid regulation profile'
     icon: mdi:transmission-tower

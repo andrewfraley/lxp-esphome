@@ -521,7 +521,7 @@ switch:
     #       to the generator charge end SOC or voltage.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#xr-60
-    # note: ⚠️ 18kPV: it widens the grid frequency limits to 45-65 Hz, and they stay so after it is
+    # note: ⚠️ 18kPV and XR 60: it widens the grid frequency limits to 45-65 Hz, and they stay so after it is
     #       turned off (lxp-firmware docs/78)
     # note: Other ESPHome projects may have labeled this micro_grid or flag_micro_grid
     # note: Published on the 18kPV and XR 60. Internal on the 12000XP and 6000XP, which only store it

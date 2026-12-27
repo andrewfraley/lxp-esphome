@@ -532,6 +532,7 @@ select:
     # note: 18kPV from inverter (DSP) firmware FAAB-xx1F: bits 12-13 are the upper half of the ratio
     #       (3 = 4000:1, 4 = 6000:1). Older ones aren't offered those two (common/select_list.h). Read from
     #       the DSP's code, not run
+    # note: ⚠️ 18kPV: a change restarts the inverter
     id: FunctionEn1_CTSampleRatio
     name: 'CT ratio'
     icon: mdi:current-ac
@@ -599,6 +600,8 @@ switch:
     #       our RunWithoutGrid is HR 226 bit 3
     # note: Published on the 18kPV and XR 60. Internal on the 12000XP and 6000XP, which store the bit but show
     #       it nowhere
+    # note: ⚠️ 18kPV and XR 60: turning it on also switches grid export off (HR 21 bit 15) and sets
+    #       its limit (HR 103) to 0. Turning it off doesn't bring them back
     id: FunctionEn1_ubFastZeroExport
     name: 'Zero export'
     internal: ${FunctionEn1_ubFastZeroExport_internal}
