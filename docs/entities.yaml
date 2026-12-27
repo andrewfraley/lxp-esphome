@@ -864,8 +864,6 @@ select:
     12000xp, 6000xp: {"name": "Parallel system type", "icon": "mdi:account-supervisor", "category": "config", "options": {"Not parallel": 0, "Single phase": 1, "Three phase": 3}, "register": "HR 112"}
     18kpv: {"name": "Parallel system type", "icon": "mdi:account-supervisor", "category": "config", "options": {"2 x 208 master": 0, "Single phase master": 1, "Slave": 2, "Three phase master": 3}, "register": "HR 112"}
     xr60: {"name": "Parallel system type", "icon": "mdi:account-supervisor", "category": "config", "options": {"Single phase master": 1, "Slave": 2, "Three phase master": 3, "2 x 208 master": 4}, "register": "HR 112"}
-  SmartLoadBasis_1:
-    gridboss: {"name": "Smart load based on", "icon": "mdi:power-socket", "category": "config"}
   stSysEnable_ACChargeType:
     12000xp, 6000xp: {"name": "AC charge based on", "icon": "mdi:battery-charging-high", "category": "config", "options": {"Disable": 0, "Time": 1, "Voltage": 2, "SOC": 3, "Voltage and time": 4, "SOC and time": 5}, "register": "HR 120"}
     xr60: {"name": "AC charge based on", "icon": "mdi:battery-charging-high", "category": "config", "options": {"Time": 0, "SOC or voltage": 1, "Time and SOC or voltage": 2}, "register": "HR 120"}

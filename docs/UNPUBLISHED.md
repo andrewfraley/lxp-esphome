@@ -49,7 +49,7 @@ Nothing is wrong with these ratings.  Each would add an entity, and most need a 
 | `SmartPort1Mode` to `4` | HR 20 | GridBOSS | Shown as *Mode* on each port, never written (rule 24) |
 | `SmartPortMode_input`, `SmartPortMode_alias`, `BusbarRating_alias` | IR 131, HR 2002, HR 2099 | GridBOSS | Repeat HR 20 and HR 321 |
 | `Fpll` | IR 128 | GridBOSS | What its own sampling is locked to. Never 0, so it looks like a grid that isn't there. IR 129 and 130 are the real ones |
-| `SmartLoadBySOCVolt`, `SmartLoadByTimeAndSOCVolt` | HR 2101 bits 1-8 | GridBOSS | Together they are *Smart load based on* on each port |
+| `SmartLoadBySOCVolt`, `SmartLoadByTimeAndSOCVolt` | HR 2101 bits 1-8 | GridBOSS | What each port's smart load goes by. The GridBOSS can't answer a standard Modbus read of HR 2101: it sends other data, without an error. Changing one port would overwrite the other ports and the busbar protection. Removed in 1.12 (lxp-firmware docs/31 Q80) |
 | `SmartLoadT…`, `ACCoupleT…` | HR 270-317 | GridBOSS | There as times, one per hour and minute pair (rule 14) |
 | `ComAddr` | HR 15 | 18kPV | Changing it cuts the dongle off (rule 3b) |
 | `EPSVoltSet_copy` | HR 231 | 18kPV | Repeats HR 90 (rule 4a) |
