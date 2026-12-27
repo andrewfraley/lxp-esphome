@@ -414,6 +414,8 @@ select:
     # note: 6000XP: options in the words the 12000XP uses; the LCD's setting 02 shows dc, P and S.
     #       The factory also accepts 1 and 2, which the LCD shows blank
     # note: 18kPV: the numbers mean different wiring there, so it has its own options
+    # note: 18kPV from FAAB-2Axx: only the low byte is the mode. Bits 8-9 read 3, and a write leaves
+    #       them alone
     id: PVInputModel
     name: 'PV input mode'
     icon: mdi:solar-panel
@@ -421,6 +423,12 @@ select:
     address: 20
     value_type: U_WORD
     optionsmap: ${PVInputModel_options}
+    lambda: |-
+      // 18kPV from FAAB-2Axx has other flags in the high byte.  Its options are 0-7 in order, so the
+      // value is the option's place in the list.  The other models have 0 there.
+      const size_t mode = x & 0xFF;
+      if (x > 0xFF && item->has_index(mode)) return std::string(item->option_at(mode));
+      return {};
     write_lambda: |-
       id(write_holding).execute(item->write_address(), value);
       item->publish_state(x);
@@ -440,22 +448,24 @@ button:
     #       LCD clears it again. So 30 s after the press, this clears the bit if it still reads 1
     # note: 6000XP: the Monitor Center's PV Arc Fault Clear, and the Lux manual's Clear AFCI Fault,
     #       set this bit
+    # note: ⚠️ 12000XP with ceaa-07xx: this turns PV arc-fault protection off, and only the inverter's
+    #       screen can turn it on again
     id: AFCIAlarmClr
     name: "Clear PV arc fault"
     icon: mdi:flash-alert
     entity_category: config
     internal: ${settings_read_only}
     on_press:
-      # HR 179 packs other settings: read-modify-write via hr179_internal.
+      # HR 179 packs other settings: write_holding_bits changes only these bits.
       - lambda: |-
           if (std::isnan(id(hr179_internal).state)) { ESP_LOGW("lxp", "HR 179 not read yet"); return; }
-          id(write_holding).execute(179, (uint16_t) id(hr179_internal).state | 0x0004);
+          id(write_holding_bits).execute(179, 0x0004, 0x0004);
       # The write re-reads every setting within seconds, so by now this is the bit's real value.
       - delay: 30s
       - lambda: |-
           if (std::isnan(id(hr179_internal).state)) return;
           const uint16_t word = (uint16_t) id(hr179_internal).state;
-          if (word & 0x0004) id(write_holding).execute(179, word & ~0x0004);
+          if (word & 0x0004) id(write_holding_bits).execute(179, 0x0004, 0);
 
 switch:
   - platform: modbus_controller
@@ -474,10 +484,10 @@ switch:
     address: 21
     bitmask: 0x1000
     write_lambda: |-
-      // HR 21 packs other settings: read-modify-write via hr021_internal.
+      // HR 21 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr021_internal).state)) { ESP_LOGW("lxp", "HR 21 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr021_internal).state & ~0x1000) | ((((uint16_t) (x ? 1 : 0)) << 12) & 0x1000);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x1000, word);
       id(hr021_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -490,6 +500,8 @@ switch:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#xr-60
     # note: Other ESPHome projects may have labeled this FunctionEn2_PVArcEn
+    # note: ⚠️ 12000XP with ceaa-07xx: any write to HR 179 turns PV arc-fault protection off, and only
+    #       the inverter's screen can turn it on again
     id: PVArcEn
     name: 'PV arc-fault protection'
     icon: mdi:flash-alert
@@ -498,10 +510,10 @@ switch:
     address: 179
     bitmask: 0x1000
     write_lambda: |-
-      // HR 179 packs other settings: read-modify-write via hr179_internal.
+      // HR 179 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr179_internal).state)) { ESP_LOGW("lxp", "HR 179 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x1000) | ((((uint16_t) (x ? 1 : 0)) << 12) & 0x1000);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x1000, word);
       id(hr179_internal).publish_state(word);
       item->publish_state(x);
       return {};

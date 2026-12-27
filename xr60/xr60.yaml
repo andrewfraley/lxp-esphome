@@ -49,8 +49,10 @@ substitutions:
   supports_pv: true
   supports_pv_charge_priority: true
   supports_ac_charge: true
+  supports_quick_charge: true
   supports_ac_couple: true
   supports_generator: true
+  supports_generator_windows: true
   supports_smart_load: true
   supports_grid: true
   supports_eps: true
@@ -68,8 +70,20 @@ substitutions:
   SystemChargeVoltLimit_min: 75  # manual silent, firmware enforces 75
   SystemChargeVoltLimit_max: 118  # manual silent, firmware enforces 118
 
+  # Quick charge (../common/quick_charge.yaml).
+  QuickChargeEnable_internal: false
+  QuickChargeEnable_since: 0
+  QuickChargeMinutes_since: 0
+  QuickChargeMinutes_min: 1  # manual silent, firmware enforces 1 while quick charge is on
+  QuickChargeRemaining_internal: true
+  QuickChargeRemaining_since: 0x100
+
   # Discharge (../common/discharge.yaml).
   PtoUserStartdischg_internal: false
+  RecoveryThresholdSOC_min: 5  # internal here; not a proven range
+  RecoveryThresholdSOC_max: 80  # internal here; not a proven range
+  RecoveryThresholdVolt_min: 2  # internal here; not a proven range
+  RecoveryThresholdVolt_max: 10  # internal here; not a proven range
   CutVoltForDischg_max: 118  # manual silent, firmware enforces 118
   DischgCurr_min: 0  # manual silent, firmware enforces 0
   DischgCurr_max: 250  # manual silent, firmware enforces 2240, EG4's app says 250
@@ -82,7 +96,8 @@ substitutions:
   PtoUserStartdischg_min: 1  # manual silent, firmware enforces 1
   PtoUserStartdischg_max: 65535  # manual silent, firmware enforces nothing, EG4's app says 65535
 
-  # Generator (../common/generator.yaml).
+  # Generator (../common/generator.yaml, generator_windows.yaml).
+  GenWindows_since: 0
   GenPower_internal: false
   Egen_day_internal: false
   Egen_all_internal: false

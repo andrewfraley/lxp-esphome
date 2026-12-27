@@ -534,12 +534,12 @@ number:
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: Over-voltage trip point (0.1 V) on a sliding average of the grid voltage, by the Modbus
-    #       PDF (the averaging is not traced). 18kPV only: writes 2301-3200, default 2600; the
+    # what: Over-voltage trip point (0.1 V) on a sliding average of the grid voltage: over 30,000
+    #       mains cycles, 10 minutes at 50 Hz and a bit over 8 at 60 Hz. 18kPV only: writes 2301-3200, default 2600; the
     #       12000XP and 6000XP serve constant 0.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-protection.md#18kpv
-    # note: Over-voltage trip point on a sliding average of the grid voltage (Modbus PDF meaning;
-    #       the averaging isn't traced). The 12000XP serves this register as a constant 0
+    # note: Over-voltage trip point on a sliding average of the grid voltage (as in
+    #       the Modbus PDF). The 12000XP serves this register as a constant 0
     # note: Write bounds proven with the factory defaults loaded; they depend on the neighbouring
     #       grid-protection values and the grid regulation, so a provisioned unit may refuse part of
     #       this range
@@ -1008,11 +1008,13 @@ select:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: 18kPV only: grid type enum, 0 240V/120V, 1 208V/120V, 2 240V, 3 230V, 4 200V/100V.
-    #       Writes gated by HR 1 bit 3 (set → 0-1, clear → 3-4; 2 never accepted); writing 0 also
-    #       sets HR 90 EPS voltage to 240.
+    #       Writes gated by HR 1 bit 3 (set → 0-1, clear → 3-4, and 2 from FAAB-25xx);
+    #       writing 0 also sets HR 90 EPS voltage to 240.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid.md#18kpv
-    # note: Writes depend on factory flag HR 1 bit 3: set accepts 0-1, clear accepts 3-4; 2 is never
-    #       accepted. Writing 0 also sets HR 90 = 240.
+    # note: Writes depend on factory flag HR 1 bit 3: set accepts 0-1, clear accepts 3-4, and 2 from
+    #       FAAB-25xx. Writing 0 also sets HR 90 = 240.
+    # note: Offers only what this inverter takes (common/select_list.h). 5 on US hardware from FAAB-1Fxx has
+    #       no option: the Monitor Center calls it 220/127 V
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, which don't serve it (they
     #       read 0)
     id: GridType
@@ -1027,8 +1029,22 @@ select:
       '240 V': 2
       '230 V': 3
       '200/100 V': 4
+    lambda: |-
+      // Offer what this inverter takes.  "" shows nothing.
+      if (std::isnan(id(hr009_internal).state) || std::isnan(id(hr001_internal).state)) return std::string();
+      const int firmware = (int) id(hr009_internal).state >> 8;
+      const bool us = ((uint16_t) id(hr001_internal).state & 0x0008) != 0;
+      const lxp::GridType number{firmware, us};
+      if (lxp::grid_type_list.offer(item, number)) id(relist).execute();
+      return lxp::grid_type_list.option(x, number);
     write_lambda: |-
-      id(write_holding).execute(item->write_address(), value);
+      if (std::isnan(id(hr009_internal).state) || std::isnan(id(hr001_internal).state)) { ESP_LOGW("lxp", "HR 1 or HR 9 not read yet"); return {}; }
+      const int firmware = (int) id(hr009_internal).state >> 8;
+      const bool us = ((uint16_t) id(hr001_internal).state & 0x0008) != 0;
+      const lxp::GridType number{firmware, us};
+      const int word = lxp::grid_type_list.number(item, x, number);
+      if (word < 0) { ESP_LOGW("lxp", "HR 205 not written: this inverter doesn't have %s", x.c_str()); return {}; }
+      id(write_holding).execute(item->write_address(), word);
       item->publish_state(x);
       return {};
   - platform: modbus_controller
@@ -1043,6 +1059,13 @@ select:
     #       the place added where that helps
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, which don't serve it (they
     #       read 0)
+    # note: Offers only what this inverter takes, by HR 1 bit 3 and the firmware (common/select_list.h).
+    #       The values of the optionsmap are places in the list, not always the number in the register
+    # note: New England is 7, on US hardware from FAAB-27xx. The name is the Monitor Center's
+    # note: Before FAAB-0Exx, the numbers from VDE 0126 on are one lower
+    # note: Left out: 26-31 (Regulation 1-6), which load limits for a 60 Hz grid on a 50 Hz inverter. On
+    #       FAAB-27xx and later 26 and 27 load CGC's and VDE 0126's limits, but the Monitor Center calls
+    #       them Poland and Spain. 10 on US hardware from FAAB-1Fxx, a 50 Hz standard with no sure name
     id: GridRegulation
     name: 'Grid regulation profile'
     icon: mdi:transmission-tower
@@ -1076,14 +1099,23 @@ select:
       'CEI 0-21 Areti (Italy)': 23
       'EN 50549': 24
       'Denmark': 25
-      'Regulation 1': 26
-      'Regulation 2': 27
-      'Regulation 3': 28
-      'Regulation 4': 29
-      'Regulation 5': 30
-      'Regulation 6': 31
+      'New England': 26
+    lambda: |-
+      // Offer what this inverter takes.  "" shows nothing.
+      if (std::isnan(id(hr009_internal).state) || std::isnan(id(hr001_internal).state)) return std::string();
+      const int firmware = (int) id(hr009_internal).state >> 8;
+      const bool us = ((uint16_t) id(hr001_internal).state & 0x0008) != 0;
+      const lxp::GridRegulation number{firmware, us};
+      if (lxp::grid_regulation_list.offer(item, number)) id(relist).execute();
+      return lxp::grid_regulation_list.option(x, number);
     write_lambda: |-
-      id(write_holding).execute(item->write_address(), value);
+      if (std::isnan(id(hr009_internal).state) || std::isnan(id(hr001_internal).state)) { ESP_LOGW("lxp", "HR 1 or HR 9 not read yet"); return {}; }
+      const int firmware = (int) id(hr009_internal).state >> 8;
+      const bool us = ((uint16_t) id(hr001_internal).state & 0x0008) != 0;
+      const lxp::GridRegulation number{firmware, us};
+      const int word = lxp::grid_regulation_list.number(item, x, number);
+      if (word < 0) { ESP_LOGW("lxp", "HR 203 not written: this inverter doesn't have %s", x.c_str()); return {}; }
+      id(write_holding).execute(item->write_address(), word);
       item->publish_state(x);
       return {};
   - platform: modbus_controller

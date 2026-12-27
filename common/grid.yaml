@@ -23,6 +23,16 @@
 substitutions:
   VgridL1N_internal: true
   VgridL2N_internal: true
+  # The first communication firmware (HR 9 high byte) that has it; 0: all of them.
+  VgridL1N_since: 0
+  VgridL2N_since: 0
+  # The first inverter (DSP) firmware (HR 10 low byte) where HR 110 bits 12-13 are part of the CT ratio;
+  # 0x100: none.
+  FunctionEn1_CTSampleRatio_wide_since: 0x100
+  FunctionEn1_CTSampleRatio_options:  # in the order of the register's numbers, from 0
+    '1000:1': 0
+    '3000:1': 1
+    '2000:1': 2
   Ptogrid_internal: true
   Etogrid_day_internal: true
   Etogrid_all_internal: true
@@ -251,6 +261,8 @@ sensor:
     # note: Diagnostic on every model by owner decision, though the 6000XP home page shows it
     #       (MAPPING.md rule 11). Not a mistake
     # note: Internal on the XR 60, where it is rated low
+    # note: Unknown on firmware that doesn't have it: 18kPV before FAAB-17xx (0, or arc-fault data) and
+    #       6000XP before ccaa-xx0Cxx (0) (VgridL1N_since)
     id: VgridL1N
     name: 'Grid L1-N voltage'
     internal: ${VgridL1N_internal}
@@ -264,6 +276,11 @@ sensor:
     state_class: measurement
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+    lambda: |-
+      // Older firmware has 0 or something else here.
+      const int since = ${VgridL1N_since};
+      if (since > 0 && (std::isnan(id(hr009_internal).state) || ((int) id(hr009_internal).state >> 8) < since)) return NAN;
+      return x;
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: Split-phase grid L2-N voltage, 0.1 V. Served by the 12000XP and 6000XP; the 18kPV serves
@@ -276,6 +293,8 @@ sensor:
     # note: Diagnostic on every model by owner decision, though the 6000XP home page shows it
     #       (MAPPING.md rule 11). Not a mistake
     # note: Internal on the XR 60, where it is rated low
+    # note: Unknown on firmware that doesn't have it: 18kPV before FAAB-17xx (0, or arc-fault data) and
+    #       6000XP before ccaa-xx0Cxx (0) (VgridL2N_since)
     id: VgridL2N
     name: 'Grid L2-N voltage'
     internal: ${VgridL2N_internal}
@@ -289,6 +308,11 @@ sensor:
     state_class: measurement
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+    lambda: |-
+      // Older firmware has 0 or something else here.
+      const int since = ${VgridL2N_since};
+      if (since > 0 && (std::isnan(id(hr009_internal).state) || ((int) id(hr009_internal).state >> 8) < since)) return NAN;
+      return x;
 
 text_sensor:
   - platform: template
@@ -430,7 +454,7 @@ select:
     #       CT). On the 18kPV it is the `Meter or CT` choice; whether it also gates an AFCI poll
     #       there is not traced.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md#18kpv
-    # note: HR 1 bit 0, written read-modify-write via hr001_internal; HR 1 accepts any word. The ID
+    # note: HR 1 bit 0, written with write_holding_bits; HR 1 accepts any word. The ID
     #       is the 12000XP field name (an AFCI-board poll there); whether the bit also gates an AFCI
     #       poll on the 18kPV isn't traced
     # note: Published on the 18kPV. Internal on the 12000XP (medium) and 6000XP (low)
@@ -453,10 +477,10 @@ select:
       }
       return {};
     write_lambda: |-
-      // HR 1 packs other settings: read-modify-write via hr001_internal.
+      // HR 1 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr001_internal).state)) { ESP_LOGW("lxp", "HR 1 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr001_internal).state & ~0x0001) | (((uint16_t) (value)) & 0x0001);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0001, word);
       id(hr001_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -499,29 +523,35 @@ select:
     # note: 6000XP: LCD setting 23 (`CT SET`) shows it as CT r 11000, 13000 or 12000
     # note: 6000XP: Published by user override (high): its panel shows it (setting 23), but its manual
     #       doesn't describe it
+    # note: 18kPV from inverter (DSP) firmware FAAB-xx1F: bits 12-13 are the upper half of the ratio
+    #       (3 = 4000:1, 4 = 6000:1). Older ones aren't offered those two (common/select_list.h). Read from
+    #       the DSP's code, not run
     id: FunctionEn1_CTSampleRatio
     name: 'CT ratio'
     icon: mdi:current-ac
     entity_category: config
     address: 110
     value_type: U_WORD
-    optionsmap:
-      '1000:1': 0
-      '3000:1': 1
-      '2000:1': 2
+    optionsmap: ${FunctionEn1_CTSampleRatio_options}
     lambda: |-
-      // The field is bits 5-6 of HR 110: map it here (select has no bitmask).
-      switch ((x & 0x0060) >> 5) {
-        case 0: return std::string("1000:1");
-        case 1: return std::string("3000:1");
-        case 2: return std::string("2000:1");
-      }
-      return {};
+      // The field is bits 5-6 of HR 110, and bits 12-13 above them where the firmware has those.
+      // Offer what this inverter has.  "" shows nothing.
+      if (std::isnan(id(hr010_internal).state)) return std::string();
+      const bool wide = ((int) id(hr010_internal).state & 0xFF) >= ${FunctionEn1_CTSampleRatio_wide_since};
+      const lxp::CTSampleRatio number{wide};
+      if (lxp::ct_ratio_list.offer(item, number)) id(relist).execute();
+      const int low = (x & 0x0060) >> 5, high = wide ? (x & 0x3000) >> 10 : 0;
+      return lxp::ct_ratio_list.option(high | low, number);
     write_lambda: |-
-      // HR 110 packs other settings: read-modify-write via hr110_internal.
+      // HR 110 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr110_internal).state)) { ESP_LOGW("lxp", "HR 110 not read yet"); return {}; }
-      uint16_t word = ((uint16_t) id(hr110_internal).state & ~0x0060) | ((((uint16_t) (value)) << 5) & 0x0060);
-      id(write_holding).execute(item->write_address(), word);
+      if (std::isnan(id(hr010_internal).state)) { ESP_LOGW("lxp", "HR 10 not read yet"); return {}; }
+      const bool wide = ((int) id(hr010_internal).state & 0xFF) >= ${FunctionEn1_CTSampleRatio_wide_since};
+      const int ratio = lxp::ct_ratio_list.number(item, x, lxp::CTSampleRatio{wide});
+      if (ratio < 0) { ESP_LOGW("lxp", "HR 110 not written: this inverter doesn't have %s", x.c_str()); return {}; }
+      uint16_t word = ((uint16_t) id(hr110_internal).state & ~0x0060) | ((ratio << 5) & 0x0060);
+      if (wide) word = (word & ~0x3000) | ((ratio << 10) & 0x3000);
+      id(write_holding_bits).execute(item->write_address(), wide ? 0x3060 : 0x0060, word);
       id(hr110_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -545,10 +575,10 @@ switch:
     address: 21
     bitmask: 0x8000
     write_lambda: |-
-      // HR 21 packs other settings: read-modify-write via hr021_internal.
+      // HR 21 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr021_internal).state)) { ESP_LOGW("lxp", "HR 21 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr021_internal).state & ~0x8000) | ((((uint16_t) (x ? 1 : 0)) << 15) & 0x8000);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x8000, word);
       id(hr021_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -572,17 +602,17 @@ switch:
     address: 110
     bitmask: 0x0002
     write_lambda: |-
-      // HR 110 packs other settings: read-modify-write via hr110_internal.
+      // HR 110 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr110_internal).state)) { ESP_LOGW("lxp", "HR 110 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr110_internal).state & ~0x0002) | ((((uint16_t) (x ? 1 : 0)) << 1) & 0x0002);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0002, word);
       id(hr110_internal).publish_state(word);
       item->publish_state(x);
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: 18kPV `Run without grid` checkbox (Advanced page); the 18kPV sources say it is for
-    #       systems with no AC input, which is not traced. Not in the 12000XP trace; the 6000XP
+    #       systems with no AC input. It only hides the three grid warnings, W016-W018. Not in the 12000XP trace; the 6000XP
     #       stores it, no screen.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#18kpv
     # note: Published on the 18kPV. Internal on the 12000XP and 6000XP, where it is rated low
@@ -596,10 +626,10 @@ switch:
     address: 226
     bitmask: 0x0008
     write_lambda: |-
-      // HR 226 packs other settings: read-modify-write via hr226_internal.
+      // HR 226 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr226_internal).state)) { ESP_LOGW("lxp", "HR 226 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr226_internal).state & ~0x0008) | (x ? 0x0008 : 0);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0008, word);
       id(hr226_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -627,10 +657,10 @@ switch:
     address: 226
     bitmask: 0x0004
     write_lambda: |-
-      // HR 226 packs other settings: read-modify-write via hr226_internal.
+      // HR 226 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr226_internal).state)) { ESP_LOGW("lxp", "HR 226 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr226_internal).state & ~0x0004) | ((((uint16_t) (x ? 1 : 0)) << 2) & 0x0004);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0004, word);
       id(hr226_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -651,10 +681,10 @@ switch:
     address: 179
     bitmask: 0x0001
     write_lambda: |-
-      // HR 179 packs other settings: read-modify-write via hr179_internal.
+      // HR 179 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr179_internal).state)) { ESP_LOGW("lxp", "HR 179 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x0001) | ((((uint16_t) (x ? 1 : 0)) << 0) & 0x0001);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0001, word);
       id(hr179_internal).publish_state(word);
       item->publish_state(x);
       return {};

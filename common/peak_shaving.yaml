@@ -127,9 +127,9 @@ number:
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: 18kPV only: peak-shaving SOC for set 2, 1 %, writes 11-100. Sources differ on its role
-    #       (the Overview: a second start point; the Menu Map and v2.4.2: where peak-shaving stops);
-    #       the role is not traced.
+    # what: 18kPV only: peak-shaving SOC for set 2, 1 %, writes 11-100. Peak-shaving in
+    #       window 2 starts at or below it, when it goes by SOC. The Menu Map and v2.4.2 call it
+    #       where peak-shaving stops, which the firmware doesn't bear out.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-power.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-power.md#xr-60
     id: PeakShavingStartSOC2
@@ -151,7 +151,7 @@ number:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: 18kPV only: peak-shaving voltage for set 2, 0.1 V, writes 40.1-59.0 V; role as for HR
-    #       218 (not traced).
+    #       218.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-power.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-power.md#xr-60
     id: PeakShavingStartVolt2
@@ -191,10 +191,10 @@ switch:
     address: 179
     bitmask: 0x0080
     write_lambda: |-
-      // HR 179 packs other settings: read-modify-write via hr179_internal.
+      // HR 179 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr179_internal).state)) { ESP_LOGW("lxp", "HR 179 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x0080) | ((((uint16_t) (x ? 1 : 0)) << 7) & 0x0080);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0080, word);
       id(hr179_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -202,7 +202,8 @@ switch:
 datetime:
   - platform: template
     # what: 18kPV only: start of peak-shaving window 1, low byte hour (≤ 23), high byte minute (≤
-    #       59). What the window does (the Overview: halts grid charging) is not traced.
+    #       59). Grid charging stops only while peak-shaving is active, not for the whole
+    #       window.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-power.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-power.md#xr-60
     # note: Analysis fields PeakShavingT1StartHour (HR 209 low byte) and PeakShavingT1StartMinute

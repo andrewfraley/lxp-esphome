@@ -82,8 +82,9 @@ select:
     # what: What decides grid (AC) charging: 0 off, 1 time windows HR 68-73, 2 battery voltage HR
     #       158/159, 3 SOC HR 160/161, 4 voltage and time, 5 SOC and time (4 and 5 are on the
     #       12000XP and 6000XP, not in the Modbus PDF). The 12000XP folds 6+ to 1 at boot. On the
-    #       18kPV only bit 1 is used: 1 starts charging from the SOC/voltage start threshold (HR 160
-    #       / HR 158), 0 charges whenever below the stop limit; values 2-7 act as 0.
+    #       18kPV 0 charges in the time windows, whenever below the stop limit; 1 charges at any
+    #       hour, once at the SOC/voltage start threshold (HR 160 / HR 158); and 2, from FAAB-20xx,
+    #       is both: in the time windows, and from the start threshold.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#xr-60
     # note: Other ESPHome projects may have labeled this ACChargeType, ac_charge_type or
     #       hold_ac_charge_type
@@ -109,10 +110,10 @@ select:
       }
       return {};
     write_lambda: |-
-      // HR 120 packs other settings: read-modify-write via hr120_internal.
+      // HR 120 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr120_internal).state)) { ESP_LOGW("lxp", "HR 120 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr120_internal).state & ~0x000E) | ((((uint16_t) (value)) << 1) & 0x000E);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x000E, word);
       id(hr120_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -136,10 +137,30 @@ switch:
       // Inverted: the bit set means the feature is OFF (EG4 Connect's switch shows the opposite).
       return !x;
     write_lambda: |-
-      // HR 179 packs other settings: read-modify-write via hr179_internal.
+      // HR 179 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr179_internal).state)) { ESP_LOGW("lxp", "HR 179 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x4000) | ((((uint16_t) (x ? 0 : 1)) << 14) & 0x4000);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x4000, word);
       id(hr179_internal).publish_state(word);
+      item->publish_state(x);
+      return {};
+
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: Runs the inverter as if it had no grid.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#xr-60
+    # note: It stays off the grid while the battery is above the on-grid discharge limit, and
+    #       connects again below it
+    # note: The 12000XP and 6000XP have the green function at this bit (FunctionEn1_b14)
+    id: OffGridMode
+    name: "Off-grid mode"
+    icon: mdi:transmission-tower-off
+    entity_category: config
+    register_type: holding
+    address: 110
+    bitmask: 0x4000
+    write_lambda: |-
+      // HR 110 packs other settings: write_holding_bits changes only this bit.
+      id(write_holding_bits).execute(item->write_address(), 0x4000, x ? 0x4000 : 0);
       item->publish_state(x);
       return {};

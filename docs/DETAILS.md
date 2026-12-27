@@ -23,7 +23,8 @@ cross-checked it against the manual, the protocol PDF and the Monitor Center.  [
   `select`, `switch` and `datetime` entities in the `config` category.  Charge and discharge
   periods are `datetime` times (for example *AC charge P1 start*).
 * Settings packed into a shared register (bit flags, 2-bit enums, fan bytes) are written
-  read-modify-write from its `hrNNN_internal` copy, so a write never clobbers the neighbouring settings.
+  with `write_holding_bits`, which reads the register first and changes only that setting's bits.  So a write
+  never undoes what the inverter, its screen or EG4's app changed in the neighbouring settings.
 * A value shown undecoded is named *… (raw)*; its decoded text keeps the plain name.  The
   operating mode is `State` (*Operating mode (raw)*, as hex) and `State_human` (*Operating mode*).
   Faults and warnings are `FaultCode` / `WarningCode` (*Fault codes (raw)*, the 32-bit word),
@@ -58,6 +59,25 @@ cross-checked it against the manual, the protocol PDF and the Monitor Center.  [
 * *Generator input power limit* (HR 177) is 18000 W by default before ceaa-07xx, so it can show more
   than the 15000 W that can be set here, which is the limit in EG4's manuals since v1.1.4.
 
+**Older firmware** (the version is in *Firmware version*; all that changed is in
+[lxp-firmware](https://github.com/jsharkey/lxp-firmware/blob/main/docs/wiring/ARM-UART5-dongle/generated/by-firmware.md)):
+
+* Before ceaa-07xx, *System charge voltage limit* (HR 228) **isn't written**: that firmware would store a limit
+  of a few volts, and a lithium battery would stop charging.
+* Before ceaa-07xx, *Battery SOH* is unknown, the smart load entities read 0, and *Generator cool-down time* and
+  the two recovery margins can't be set.
+* *Import from grid power limit* and the two recovery margins do nothing before inverter firmware ceaa-xx09.
+
+* *Quick charge time* and *Quick charge time left* are there from ceaa-07xx, and on the 6000XP from ccaa-xx12xx.
+  **Setting the time starts a charge from the grid at once**; 0 ends it.
+* *Generator P1* and *P2* *start* and *end* are there from ceaa-07xx.  Before, they are unknown and an edit is refused.
+* ⚠️ **With ceaa-07xx, changing some settings from Home Assistant turns *PV arc-fault protection* off.**  Only the
+  inverter's own screen can turn it on again: turning the switch on here does nothing.  They share one register
+  (HR 179), and the firmware drops the protection on any write to it.  So after changing one of these, check it on
+  the screen if you use it: *AC couple*, *Smart load*, *Smart load always on with grid*, *Generator boost*, *RSD
+  enable* and *Clear PV arc fault*.  Older firmware (ceaa-03xx to -06xx) and the 6000XP don't do this.  Newer firmware
+  than ceaa-07xx hasn't been looked at.
+
 ## EG4 18kPV
 
 `18kpv/18kpv.yaml` is built the same way, from the lxp-firmware 18kPV pass: the factory firmware
@@ -65,9 +85,67 @@ FAAB-1Bxx (display FAAB-1B1C) traced through its DWIN LCD and cross-checked agai
 protocol PDF and the 18kPV manual.  Each register entity links to its doc's `## 18kPV`
 section, where its 18kPV rating is.  The rules above apply, plus:
 
-* The 18kPV answers IR 186-499 with zeros and IR 500+ with an exception, so nothing reads there.
+* **Newer firmware has more settings** (`18kpv/18kpv_newer.yaml`).  On older firmware they are unknown, a switch
+  is off, and an edit is refused and snaps back.  From:
+  * FAAB-18xx: *Quick charge*, *Quick charge time* and *Battery backup charge*
+  * FAAB-1Fxx: *Smart load power*
+  * FAAB-20xx: the third choice of *AC charge timing*, and *Generator P1* and *P2* *start* and *end*
+  * FAAB-25xx: *Export to grid power limit maximum*
+  * FAAB-26xx: *Off-grid mode P1* to *P3* *start* and *end*, and *Quick charge time left*
+  * FAAB-2Axx: *Smart load P1* to *P3* *start* and *end*, the two *recovery margins*, and for *AC charge*, *PV charge
+    priority* and *Forced discharge* a power limit and SOC and voltage limits of their own in P2 and P3
+* From FAAB-2Axx, the power limit and the SOC and voltage limits without a P in their name are those of P1.  AC
+  charge uses the ones of P2 and P3 only while *AC charge timing* is *Time windows and start threshold*.
+* ***AC charge timing*** decides when the battery charges from the grid:
+
+  | choice | charges |
+  |---|---|
+  | *Time windows* | in the AC charge windows, whenever it's below the end SOC or voltage |
+  | *Start threshold* | **at any hour**, once it's down to the start SOC or voltage |
+  | *Time windows and start threshold* | in the windows, once it's down to the start SOC or voltage.  From FAAB-20xx |
+
+  Up to version 1.06 this was the switch *AC charge wait for start threshold*: on is now *Start threshold*, and off
+  is *Time windows*.  Automations that use the switch need changing, and Home Assistant keeps the old
+  switch as unavailable until you delete it.
+* *Battery backup charge* also sets *AC charge end SOC* to 100 %, or *AC charge end voltage* to 57.6 V, and leaves
+  it there.
+* *Off-grid mode* does nothing before inverter firmware FAAB-xx12.
+* *Export PV only* works in the *Forced discharge* windows, also with *Forced discharge* off: the PV power goes to the
+  grid, the battery runs the loads, and it isn't charged from PV.  Also on the XR 60.
+* *Soft start rate* counts only while *Soft start* is on.  1000 ‰/min is from zero to full power in one minute.
+* From FAAB-26xx, *Quick charge time left* is read at IR 210.  Before, IR 186-499 read zeros.  IR 500 and up answers
+  with an exception, so nothing reads there.
 * Load power and energy are the inverter's own: `Pload` (IR 170) and `Eload_day` / `Eload_all`
   (IR 171-173).  `Pload_home` (IR 114) is the LCD home page's load figure.
+* *Over-current count* (`OcpCount`) moved between firmware versions.  It is IR 67 up to FAAB-25xx and
+  IR 151 from FAAB-26xx on, so the config reads the version from HR 9 and picks the register.  From
+  FAAB-26xx on, IR 67 is a battery temperature that reads a constant 5 (0.5 °C) with most lithium
+  batteries.  It isn't published, as it's rated medium; *Battery cell temperature maximum* and
+  *minimum* (IR 103-104) are the ones to use.  The count adds up trips, not separate faults, so one
+  long over-current can add thousands.  It starts again at 0 when the inverter's DSP restarts.
+* *Load power*, *Load power without EPS* and *EPS power* aren't this unit's own in a parallel system on newer
+  firmware: they are the whole system's, divided by the number of units.  *EPS power* is from FAAB-1Exx, on the
+  master or with a GridBOSS, and the other two from FAAB-21xx.
+* *Load power* wraps at about 6.5 kW before FAAB-13xx.
+* Before FAAB-17xx, the voltage of each grid leg, *Battery discharge or charge limit reason*, *Status pre* and
+  *Sub status* are unknown.  So is *Battery cycle count* before FAAB-13xx.
+* *Grid regulation profile* and *Grid nominal voltage* list only what your inverter takes.  That depends on
+  whether it's a US unit (HR 1 bit 3) and on its firmware.
+  * US units have UL 1741 & IEEE 1547, HECO, California Rule 21 and LUMA, KIUC from FAAB-0Exx, and New England from
+    FAAB-27xx.  Other units have the rest.
+  * A setting that isn't in the list shows nothing.  That is so for *Regulation 1* to *6* of the inverter's own
+    screen: they load limits for a 60 Hz grid, also on a 50 Hz unit.  On other than US units, *CGC* isn't there
+    from FAAB-1Fxx, and *VDE 0126* isn't from FAAB-27xx, as the inverter no longer has them at that number.
+* *CT ratio* also has 4000:1 and 6000:1 from inverter firmware FAAB-xx1F.  We found those in the firmware, and
+  nobody has tried them.
+* **These lists settle a few seconds after the dongle starts**, once it has read the inverter.  Home Assistant only
+  asks for them when it connects, so if it was faster, the dongle drops the connection once and everything is
+  unavailable for a moment.  A web page that was open needs a reload.  Until the inverter answers, the full list
+  shows and nothing in it can be chosen.
+* From FAAB-18xx on, setting the EPS and grid frequency reloads the grid frequency limits and times.
+* From FAAB-20xx on, charging and discharging by voltage or SOC are tied: changing one changes the other.
+* `E028` up to inverter firmware FAAB-xx25 and `W015` from FAAB-xx26 are the same thing: the units of a parallel
+  system disagree about a generator setting.  `W015` isn't a reversed battery here.
 * `GenPower` (IR 123) and `Paccouple` (IR 153) are the generator and AC-couple powers the LCD
   home page shows.  `Paccouple` still needs a test on a real AC-coupled unit.
 * The IR 0 texts in `State_human` come from the DSP firmware and the Modbus PDF, as the LCD shows only
@@ -109,6 +187,11 @@ section, where its 6000XP rating is.  The rules above apply, plus:
   current 0-110 A, *Import from grid power limit* to 8.0 kW, *AC charge start voltage* to 52 V).
 * There is no *Grid connect delay* or *Grid reconnect delay* (HR 23/24, user override, also not on the
   12000XP): this firmware saves them but its DSP ignores them.
+* **Older firmware:** on ccaa-xx10xx, *System charge voltage limit* (HR 228) **isn't written**: that firmware
+  would store a limit of a few volts, and a lithium battery would stop charging.  *Battery SOH* is unknown before
+  ccaa-xx12xx, and the leg voltages of grid and generator before ccaa-xx0Cxx.  The smart load and AC couple powers
+  read 0 before inverter firmware 0E.  *Import from grid power limit* and the two recovery margins do nothing before
+  inverter firmware 12.
 * HR 11 always reads 0 on the 6000XP, but its commands work in emulation, so *Reset all settings to default*
   and *Restart inverter* are there. Neither has been tried on a real 6000XP.
 
@@ -134,6 +217,8 @@ It is close to the 18kPV, and most entities are the same.  What to know:
 * **Not there, as they aren't proven:** the serial number, the grid connect and trip settings, the
   parallel state, the voltage of each grid leg and the EPS energy of each leg.
 * **The battery packs** are published as on every model (MAPPING.md rule 3a).
+* ***Quick charge*** starts a charge from the grid for 60 minutes.  *Quick charge time* can be changed only while it is
+  on, counts down, and can't be set to 0: turn *Quick charge* off instead.  The 18kPV works the same way.
 * **Parallel system type** offers *2 x 208 master* as 4.  We don't know if the inverter then reads back 4,
   or 0 as the 18kPV does.  A 0 shows nothing.
 
@@ -167,7 +252,7 @@ It isn't an inverter, and shares only the device itself with the other models.  
 * **Power under 80 W reads 0**, on each leg.  *Grid power* is positive when importing.  An AC couple port's
   power is positive when it comes in.
 * **Battery SOC, battery voltage and PV power** come from the inverter, and stop changing when that link is
-  lost.  They show only on `IAAB-16` firmware: `IAAB-13` has them one register higher.
+  lost.  They show on `IAAB-13` to `IAAB-16` firmware.
 * **Older firmware than `IAAB-13` isn't supported.**
 * **Not there:** the grid connect and trip settings, whose limits aren't proven; the nominal grid
   frequency; the busbar rating; and *Reset all settings to default*, which would switch off the smart ports.
@@ -190,7 +275,7 @@ With `sync_inverter_clock: false` too, nothing is ever written, and *Force sync 
 * *Restart inverter* and *Reset all settings to default* are hidden, as they have no value to snap
   back.
 
-Every write goes through the `write_holding` script in `common/core.yaml`, which is what refuses
+Every write goes through the `write_holding` script in `common/core.yaml` (`write_holding_bits` uses it too), which is what refuses
 the edit.  A `number` or `select` with no `write_lambda` would go around it, as ESPHome then writes
 the register itself.  `python3 tools/check_writes.py` finds any that do.
 
@@ -245,8 +330,10 @@ only the `gridboss_*` groups, as its registers mean other things.
 | `grid` | All | Grid readings, CT and grid settings |
 | `grid_protection` | 18kPV | Grid connect window, trip table, grid type and standard, output limits |
 | `ac_charge` | All | Charging the battery from the grid (below) |
+| `quick_charge` | All but the GridBOSS | *Quick charge time*, and *Quick charge time left* on all but the XR 60. The switch *Quick charge* is on the 18kPV and XR 60, and *Battery backup charge* on the 18kPV only |
 | `ac_first` | 12000XP, 6000XP | The three AC First windows (HR 152-157) and *AC first window active* (IR 126 bit 8).  The 18kPV and XR 60 have no AC First |
 | `generator` | All | Generator readings and settings, and micro-grid |
+| `generator_windows` | 12000XP, 18kPV, XR 60 | *Generator P1* and *P2* *start* and *end* |
 | `ac_couple` | All | AC couple (below) |
 | `smart_load` | All | Smart load (below) |
 | `eps` | All | The backup output, its nominal voltage and frequency, and *PV off-grid without battery* |
@@ -265,18 +352,15 @@ Some of them need a word more:
   pack's sub-device and entities) once per pack.  `total_battery_packs` in `dongle.yaml` sets how
   many; changing it means flashing again.  A pack that hasn't been found for five reads in a row
   (about 5 minutes, at the default `telemetry_interval`) goes to unknown, and its device stays.
-* `ac_charge`: *AC charge based on* and the 18kPV's *AC charge wait for start threshold* are in each
-  `_only.yaml`.  On the 18kPV, *AC charge based on* chooses SOC or voltage for
-  generator charging too.  *AC charge wait for start threshold* on means charging waits for *AC charge start
-  SOC* or *AC charge start voltage*; off, it starts whenever the battery is below the end SOC, or
-  2.0 V below the end voltage.
+* `ac_charge`: *AC charge based on* and the 18kPV's *AC charge timing* (above) are in each `_only.yaml`.  On the
+  18kPV, *AC charge based on* chooses SOC or voltage for generator charging too.
 * `ac_couple`: *AC couple active* (IR 77 bit 2) means enabled and engaged, on the 12000XP and 6000XP.
   It's hidden on the 18kPV, where it only repeats the *AC couple* switch.
 * `gridboss_smart_ports` includes `common/gridboss_smart_port.yaml` once per port, and
   `gridboss_smart_load.yaml` or `gridboss_ac_couple.yaml` by what `dongle.yaml` says the port is used for.
 * `smart_load`: *Smart load active* (IR 77 bit 4) means the port is switched on, whether or not
-  anything draws power; *Smart load power* (IR 232) says how much.  Both are hidden on the 18kPV, and
-  read 0 on 12000XP firmware before ceaa-07xx even while the port is on.  They are provisional,
+  anything draws power; *Smart load power* (IR 232) says how much.  The first is hidden on the 18kPV, where it
+  only repeats the *Smart load* switch.  Both read 0 on 12000XP firmware before ceaa-07xx even while the port is on.  They are provisional,
   pending a test on a real unit with a smart load.
 * `common/webui.yaml` is not a group but the optional web interface, which `core.yaml` includes only when
   `web_interface` is true.  Its page is in `common/webui/` and its component in `common/components/`.
@@ -286,7 +370,7 @@ directories side by side, as they are here, since the includes are relative.
 
 ## Checking a change
 
-* `python3 tools/check_writes.py`: every write goes through `write_holding`.
+* `python3 tools/check_writes.py`: every write goes through `write_holding` or `write_holding_bits`.
 * `python3 tools/entities.py`: every published entity still has the name, icon, category, unit and range
   that `docs/entities.yaml` records.  If you meant the change, run it with `--update` and commit the
   file.  It needs ESPHome and PyYAML.

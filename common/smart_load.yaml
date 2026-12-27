@@ -21,20 +21,21 @@
 substitutions:
   ACInputType_b4_internal: true
   Psmart_internal: true
+  Psmart_since: 0  # the first communication firmware (HR 9 high byte) that fills it in
 
 sensor:
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: Power out of the Smart Load port, whole W: the filtered outbound part of the port's
     #       signed power, non-zero only while Smart Load is engaged (IR 77 bit 4), capped at the
-    #       total port output. Not on the 18kPV. 6000XP: the same calculation, on a port power its
+    #       total port output. 18kPV: from FAAB-1Fxx. 6000XP: the same calculation, on a port power its
     #       DSP sends with the opposite sign.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#6000xp
     # note: 12000XP firmware before ceaa-07xx doesn't fill this in, and reads 0 even while the port
     #       is on
     # note: Provisional user override in the analysis on the 6000XP
-    # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, which reads 0 here
+    # note: 18kPV: always 0 before FAAB-1Fxx, so unknown there (Psmart_since)
     id: Psmart
     internal: ${Psmart_internal}
     name: 'Smart load power'
@@ -47,6 +48,8 @@ sensor:
     device_class: power
     state_class: measurement
     accuracy_decimals: 0
+    lambda: |-
+      return ${Psmart_since} == 0 || id(hr009_internal).state >= (${Psmart_since} << 8) ? x : NAN;
 
 binary_sensor:
   - platform: modbus_controller
@@ -60,7 +63,8 @@ binary_sensor:
     # note: 12000XP firmware before ceaa-07xx doesn't fill this in, and reads 0 even while the port
     #       is on
     # note: Provisional user override in the analysis
-    # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, where it isn't traced
+    # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, where it
+    #       only repeats the *Smart load* switch, and only from FAAB-20xx
     id: ACInputType_b4
     internal: ${ACInputType_b4_internal}
     name: 'Smart load active'
@@ -225,6 +229,8 @@ switch:
     # note: Other ESPHome projects may have labeled this FunctionEn2_SmartLoadEn
     # note: The factory refuses a write with both AC couple (bit 11) and Smart load (bit 13) on; the
     #       re-read shows the value it kept
+    # note: ⚠️ 12000XP with ceaa-07xx: any write to HR 179 turns PV arc-fault protection off, and only
+    #       the inverter's screen can turn it on again
     id: SmartLoadEn
     name: 'Smart load'
     icon: mdi:power-socket
@@ -233,10 +239,10 @@ switch:
     address: 179
     bitmask: 0x2000
     write_lambda: |-
-      // HR 179 packs other settings: read-modify-write via hr179_internal.
+      // HR 179 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr179_internal).state)) { ESP_LOGW("lxp", "HR 179 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x2000) | ((((uint16_t) (x ? 1 : 0)) << 13) & 0x2000);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x2000, word);
       id(hr179_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -249,6 +255,8 @@ switch:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#xr-60
     # note: Other ESPHome projects may have labeled this FunctionEn2_OnGridAlwaysOn
+    # note: ⚠️ 12000XP with ceaa-07xx: any write to HR 179 turns PV arc-fault protection off, and only
+    #       the inverter's screen can turn it on again
     id: GridAlwaysOn
     name: 'Smart load always on with grid'
     icon: mdi:transmission-tower
@@ -257,10 +265,10 @@ switch:
     address: 179
     bitmask: 0x8000
     write_lambda: |-
-      // HR 179 packs other settings: read-modify-write via hr179_internal.
+      // HR 179 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr179_internal).state)) { ESP_LOGW("lxp", "HR 179 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x8000) | ((((uint16_t) (x ? 1 : 0)) << 15) & 0x8000);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x8000, word);
       id(hr179_internal).publish_state(word);
       item->publish_state(x);
       return {};

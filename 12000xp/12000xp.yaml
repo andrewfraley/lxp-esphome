@@ -52,7 +52,9 @@ substitutions:
   supports_ac_charge: true
   supports_ac_couple: true
   supports_ac_first: true
+  supports_quick_charge: true
   supports_generator: true
+  supports_generator_windows: true
   supports_smart_load: true
   supports_grid: true
   supports_eps: true
@@ -65,6 +67,7 @@ substitutions:
 
   # Battery (../common/battery.yaml).
   BatStatus_INV_internal: false
+  SOH_since: 0x07  # always 0 before ceaa-07xx
 
   # Battery setup (../common/battery_setup.yaml).
   BatteryCapacity_internal: false
@@ -82,12 +85,22 @@ substitutions:
   FloatChargeVolt_max: 58  # manual says 58, firmware enforces 58
   SystemChargeVoltLimit_min: 40  # manual silent, firmware enforces 40
   SystemChargeVoltLimit_max: 59.5  # manual silent, firmware enforces 59.5
+  SystemChargeVoltLimit_write_garbled: 'firmware < 0x07'  # stores only the low byte before ceaa-07xx
   FunctionEn1_ubBatShared_internal: false
+
+  # Quick charge (../common/quick_charge.yaml).
+  QuickChargeMinutes_since: 0x07
+  QuickChargeMinutes_min: 0  # manual silent, firmware enforces 0
+  QuickChargeRemaining_since: 0x07
 
   # Discharge (../common/discharge.yaml).
   stSysEnable_DischgCtrlType_internal: false
   RecoveryThresholdSOC_internal: false
+  RecoveryThresholdSOC_min: 2  # manual silent, firmware enforces 2
+  RecoveryThresholdSOC_max: 100  # manual silent, firmware enforces 100
   RecoveryThresholdVolt_internal: false
+  RecoveryThresholdVolt_min: 1  # manual silent, firmware enforces 1
+  RecoveryThresholdVolt_max: 25  # manual silent, firmware enforces 25
   CutVoltForDischg_max: 56  # manual says 56, firmware enforces 56
   DischgCurr_min: 1  # manual says 1, firmware enforces 0
   DischgCurr_max: 250  # manual says 250, firmware enforces 250
@@ -100,7 +113,8 @@ substitutions:
   PtoUserStartdischg_min: 50  # internal here; not a proven range
   PtoUserStartdischg_max: 100  # internal here; not a proven range
 
-  # Generator (../common/generator.yaml).
+  # Generator (../common/generator.yaml, generator_windows.yaml).
+  GenWindows_since: 0x07
   GenVoltL1N_internal: false
   GenVoltL2N_internal: false
   stSysEnable_GenChargeType_internal: false

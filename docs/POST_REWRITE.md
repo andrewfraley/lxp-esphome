@@ -12,7 +12,7 @@ alone.  Take an item off when it's settled.
 | `RSDDisable` | each `_only.yaml` | *RSD enable* on the 12000XP, *RSD function* on the 6000XP, *RSD disable* on the 18kPV.  Perhaps on purpose, as the bit may not work the same way |
 | `AFCIPollEn` | `grid.yaml` | It is *Meter or CT*, nothing to do with AFCI |
 | `FunctionEn1_b7`, `FunctionEn1_b14`, `FunctionEn1_b15` | `inverter_core.yaml`, `battery_setup.yaml` | They are *Buzzer*, *Green function* and *Battery ECO*, but the IDs don't say so |
-| *AC charge based on* | each `_only.yaml` | `stSysEnable_ACChargeType` on the 12000XP and 6000XP, `ACChgOperatingMode` on the 18kPV, where the first ID is another switch |
+| *AC charge based on* | each `_only.yaml` | `stSysEnable_ACChargeType` on the 12000XP and 6000XP, `ACChgOperatingMode` on the 18kPV, where HR 120 bits 1-3 are *AC charge timing* |
 
 A new ID doesn't matter to Home Assistant, but does to anyone's own YAML that uses it.  A new name
 makes a new entity.

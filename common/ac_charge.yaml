@@ -299,10 +299,10 @@ switch:
     address: 21
     bitmask: 0x0080
     write_lambda: |-
-      // HR 21 packs other settings: read-modify-write via hr021_internal.
+      // HR 21 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr021_internal).state)) { ESP_LOGW("lxp", "HR 21 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr021_internal).state & ~0x0080) | ((((uint16_t) (x ? 1 : 0)) << 7) & 0x0080);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0080, word);
       id(hr021_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -313,8 +313,9 @@ datetime:
     #       windows apply in the time modes of AC Chg Based On (HR 120 = 1, 4, 5) and are pushed to
     #       the DSP, which does the time gating. Served on all three models. The Overview's "only
     #       while SOC and voltage are within the limits" condition is, on the 12000XP HMI and
-    #       manual, the combined modes 4/5 (mode 1 is time only); how the 18kPV and 6000XP combine
-    #       windows with limits is not traced. Start minute (0-59) of window P1, high byte of HR 68.
+    #       manual, the combined modes 4/5 (mode 1 is time only); on the 18kPV the
+    #       limits always count, and the windows don't while HR 120 bits 1-3 are 1. Start minute
+    #       (0-59) of window P1, high byte of HR 68.
     #       Otherwise as HR 68 lo.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/schedules.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/schedules.md#6000xp

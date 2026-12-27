@@ -53,6 +53,7 @@ substitutions:
   supports_ac_charge: true
   supports_ac_couple: true
   supports_ac_first: true
+  supports_quick_charge: true
   supports_generator: true
   supports_smart_load: true
   supports_grid: true
@@ -63,6 +64,11 @@ substitutions:
   supports_bus_negative: true
   supports_fans: true
   # Not: diagnostics, forced_discharge, grid_protection, load, peak_shaving, pv_charge_priority.
+
+  # Battery (../common/battery.yaml).
+  BatChargeAllowed_internal: true
+  SOH_since: 0x12  # always 0 before ccaa-xx12xx
+  BatCurrent_BMS_tenths_since: 0x0C  # 0.01 A before ccaa-xx0Cxx
 
   # Battery setup (../common/battery_setup.yaml).
   BatteryCapacity_internal: false
@@ -80,12 +86,22 @@ substitutions:
   FloatChargeVolt_max: 56  # manual says 56, firmware enforces 58
   SystemChargeVoltLimit_min: 40  # manual silent, firmware enforces 40
   SystemChargeVoltLimit_max: 59.5  # manual silent, firmware enforces 59.5
+  SystemChargeVoltLimit_write_garbled: 'firmware == 0x10'  # stores only the low byte on ccaa-xx10xx
   FunctionEn1_ubBatShared_internal: false
+
+  # Quick charge (../common/quick_charge.yaml).
+  QuickChargeMinutes_since: 0x12
+  QuickChargeMinutes_min: 0  # manual silent, firmware enforces 0
+  QuickChargeRemaining_since: 0x12
 
   # Discharge (../common/discharge.yaml).
   stSysEnable_DischgCtrlType_internal: false
   RecoveryThresholdSOC_internal: false
+  RecoveryThresholdSOC_min: 2  # manual silent, firmware enforces 2
+  RecoveryThresholdSOC_max: 100  # manual silent, firmware enforces 100
   RecoveryThresholdVolt_internal: false
+  RecoveryThresholdVolt_min: 1  # manual silent, firmware enforces 1
+  RecoveryThresholdVolt_max: 25  # manual silent, firmware enforces 25
   CutVoltForDischg_max: 56  # manual says 56, firmware enforces 56
   DischgCurr_min: 10  # manual says 10, firmware enforces 0
   DischgCurr_max: 110  # manual says 140, firmware enforces 110
@@ -101,6 +117,8 @@ substitutions:
   # Generator (../common/generator.yaml).
   GenVoltL1N_internal: false
   GenVoltL2N_internal: false
+  GenVoltL1N_since: 0x0C  # always 0 before ccaa-xx0Cxx
+  GenVoltL2N_since: 0x0C
   stSysEnable_GenChargeType_internal: false
   GenRatePower_unit: 'W'
   GenRatePower_max: 7369  # manual says 7369, firmware enforces 7370
@@ -123,6 +141,8 @@ substitutions:
   GridCTConnection_internal: false
   VgridL1N_address: 193
   VgridL2N_address: 194
+  VgridL1N_since: 0x0C  # always 0 before ccaa-xx0Cxx
+  VgridL2N_since: 0x0C
   wCT_PowerOffset_min: -199  # manual says -200, firmware enforces -199
   wCT_PowerOffset_max: 199  # manual says 200, firmware enforces 199
   MaxGridInputPower_max: 8  # manual says 9, firmware enforces 8

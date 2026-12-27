@@ -18,6 +18,8 @@
 
 substitutions:
   SN_internal: true
+  # The directory with this file, relative to the YAML being built.
+  webui_common_dir: common
   # Set in dongle.yaml.
   modbus_address: 1
   settings_read_only: false
@@ -50,7 +52,9 @@ substitutions:
   supports_ac_charge: false
   supports_ac_couple: false
   supports_ac_first: false
+  supports_quick_charge: false
   supports_generator: false
+  supports_generator_windows: false
   supports_smart_load: false
   supports_grid: false
   supports_grid_protection: false
@@ -85,7 +89,9 @@ packages:
   ac_charge: !include {file: ac_charge.yaml, condition: "${supports_ac_charge}"}
   ac_couple: !include {file: ac_couple.yaml, condition: "${supports_ac_couple}"}
   ac_first: !include {file: ac_first.yaml, condition: "${supports_ac_first}"}
+  quick_charge: !include {file: quick_charge.yaml, condition: "${supports_quick_charge}"}
   generator: !include {file: generator.yaml, condition: "${supports_generator}"}
+  generator_windows: !include {file: generator_windows.yaml, condition: "${supports_generator_windows}"}
   smart_load: !include {file: smart_load.yaml, condition: "${supports_smart_load}"}
   grid: !include {file: grid.yaml, condition: "${supports_grid}"}
   grid_protection: !include {file: grid_protection.yaml, condition: "${supports_grid_protection}"}
@@ -104,6 +110,8 @@ packages:
   webui: !include {file: webui.yaml, condition: "${web_interface}"}
 
 esphome:
+  includes:
+    - ${webui_common_dir}/select_list.h
   # OTA encryption: {} taking the api key needs a recent ESPHome.
   min_version: 2026.12.0
   name: ${name}
@@ -112,7 +120,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.02"
+    version: "1.10"
   on_boot:
     priority: -100
     then:
@@ -250,6 +258,23 @@ script:
     then:
       - delay: 500ms
       - component.update: inverter_1_hold
+  # An edit of a setting that this inverter's firmware doesn't have, or while the version isn't known yet.
+  - id: refuse_too_old
+    parameters:
+      reg: int
+    then:
+      - lambda: |-
+          if (std::isnan(id(hr009_internal).state)) ESP_LOGW("lxp", "HR %d not written: HR 9 not read yet", reg);
+          else ESP_LOGW("lxp", "HR %d not written: this inverter firmware doesn't have it", reg);
+      - script.execute: refused_refresh
+  # A select's options have changed (select_list.h).  Home Assistant asks for them only when it connects, so
+  # drop the connection: it's back within seconds.  The delay is for several selects in one read.
+  - id: relist
+    mode: restart
+    then:
+      - delay: 1s
+      - lambda: |-
+          for (auto &client : api::global_api_server->active_clients()) client->on_fatal_error();
   # Write one holding register (function 6).  Every write goes through here, so this is the one
   # place that settings_read_only has to be enforced (MAPPING.md rule 12).  A settings entity's
   # write_lambda calls this, publishes the new value and returns {}, so that ESPHome doesn't write
@@ -307,9 +332,65 @@ script:
           else:
             - lambda: 'ESP_LOGW("lxp", "HR %d not written: settings are read-only", reg);'
             - script.execute: refused_refresh
+  # Change only the bits in mask, for a register that holds more than one setting.  It reads the register
+  # first, as the hrNNN_internal copies can be 5 minutes old, and writing one back would undo what the
+  # inverter, its screen or EG4's app changed since.
+  #
+  # Edits to the same register made before the read is answered go out as one write.  A later one reads
+  # again, and gets the new value: ESPHome sends waiting writes before waiting reads.
+  - id: write_holding_bits
+    parameters:
+      reg: int
+      mask: int
+      word: int
+    then:
+      - if:
+          condition:
+            lambda: |-
+              const bool reading = id(bit_edits).count(reg) != 0;
+              auto &[edit_mask, edit_bits] = id(bit_edits)[reg];
+              edit_mask |= mask;
+              edit_bits = (edit_bits & ~mask) | (word & mask);
+              return !reading;
+          then:
+            - modbus_client.send:
+                modbus_id: modbus_inverter_1
+                address: ${modbus_address}
+                pdu: !lambda |-
+                  return modbus::helpers::create_read_pdu(modbus::FunctionCode::READ_HOLDING_REGISTERS, reg, 1);
+                on_response:
+                  - lambda: |-
+                      id(write_retries) = 0;
+                      const int reg = (request[1] << 8) | request[2];
+                      const auto [mask, bits] = id(bit_edits)[reg];
+                      id(bit_edits).erase(reg);
+                      if (response.size() < 4) return;
+                      const int now = (response[2] << 8) | response[3];
+                      id(write_holding).execute(reg, (now & ~mask) | bits);
+                on_error:
+                  - lambda: 'id(drop_bit_edit).execute((request[1] << 8) | request[2]);'
+                on_no_response: !lambda |-
+                  if (id(write_retries)++ < 4) return true;
+                  id(write_retries) = 0;
+                  id(drop_bit_edit).execute((request[1] << 8) | request[2]);
+                  return false;
+                on_not_sent:
+                  - lambda: 'id(drop_bit_edit).execute((request[1] << 8) | request[2]);'
+  # The read failed: forget the edit, and show the real value again.
+  - id: drop_bit_edit
+    parameters:
+      reg: int
+    then:
+      - lambda: |-
+          ESP_LOGW("lxp", "HR %d not written: reading it first failed", reg);
+          id(bit_edits).erase(reg);
+      - script.execute: full_refresh
 
 globals:
-  # Retries used so far by write_holding.
+  # What write_holding_bits still has to write, by register: the mask and the bits.
+  - id: bit_edits
+    type: std::map<int, std::pair<uint16_t, uint16_t>>
+  # Retries used so far by write_holding and write_holding_bits.
   - id: write_retries
     type: int
     initial_value: '0'
@@ -397,14 +478,29 @@ sensor:
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md#18kpv
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md#6000xp
-  # note: Only FWVersion_calc uses it. The version bytes have no entities of their own (MAPPING.md
-  #       rule 9)
-  - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr009_internal, name: 'HR 9 internal', internal: true, register_type: holding, address: 9, value_type: U_WORD, accuracy_decimals: 0}
+  # note: For FWVersion_calc, and for entities whose register changed with the firmware (MAPPING.md,
+  #       *Which firmware has what*). The version bytes have no entities of their own (MAPPING.md rule 9)
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    id: hr009_internal
+    name: 'HR 9 internal'
+    internal: true
+    register_type: holding
+    address: 9
+    value_type: U_WORD
+    accuracy_decimals: 0
+    on_value:
+      # Readings that depend on the firmware are unknown until now: read them again at once, not a whole
+      # telemetry_interval later.  Only the first time after a boot.
+      - lambda: |-
+          static bool first = true;
+          if (first) id(inverter_1).update();
+          first = false;
   # what: Internal copy of the whole HR 10 word, as a template source (Cntl Ver, FWVer).
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md#18kpv
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/identity.md#6000xp
-  # note: Only FWVersion_calc uses it. The version bytes have no entities of their own (MAPPING.md
+  # note: For FWVersion_calc, and FunctionEn1_CTSampleRatio on the 18kPV. The version bytes have no entities of their own (MAPPING.md
   #       rule 9)
   - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr010_internal, name: 'HR 10 internal', internal: true, register_type: holding, address: 10, value_type: U_WORD, accuracy_decimals: 0}
 

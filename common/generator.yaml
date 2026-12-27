@@ -15,6 +15,9 @@ substitutions:
   Egen_all_internal: true
   GenVoltL1N_internal: true
   GenVoltL2N_internal: true
+  # The first communication firmware (HR 9 high byte) that has it; 0: all of them.
+  GenVoltL1N_since: 0
+  GenVoltL2N_since: 0
   stSysEnable_GenChargeType_internal: true
   FunctionEn1_ubMicroGridEn_internal: true
 
@@ -156,6 +159,7 @@ sensor:
     #       scale and frame field feed it on both. Not checked on a real unit
     # note: Diagnostic on every model by owner decision, though the 6000XP home page shows it
     #       (MAPPING.md rule 11). Not a mistake
+    # note: 6000XP before ccaa-xx0Cxx doesn't have it and reads 0, so it shows unknown (GenVoltL1N_since)
     id: GenVoltL1N
     name: 'Generator L1-N voltage'
     icon: mdi:engine
@@ -169,6 +173,11 @@ sensor:
     state_class: measurement
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+    lambda: |-
+      // Older firmware has 0 here.
+      const int since = ${GenVoltL1N_since};
+      if (since > 0 && (std::isnan(id(hr009_internal).state) || ((int) id(hr009_internal).state >> 8) < since)) return NAN;
+      return x;
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: Generator leg-2 voltage, 0.1 V, as IR 195 (6000XP LCD page `Gen2 Voltage`). Not served on
@@ -180,6 +189,7 @@ sensor:
     #       scale and frame field feed it on both. Not checked on a real unit
     # note: Diagnostic on every model by owner decision, though the 6000XP home page shows it
     #       (MAPPING.md rule 11). Not a mistake
+    # note: 6000XP before ccaa-xx0Cxx doesn't have it and reads 0, so it shows unknown (GenVoltL2N_since)
     id: GenVoltL2N
     name: 'Generator L2-N voltage'
     icon: mdi:engine
@@ -193,6 +203,11 @@ sensor:
     state_class: measurement
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+    lambda: |-
+      // Older firmware has 0 here.
+      const int since = ${GenVoltL2N_since};
+      if (since > 0 && (std::isnan(id(hr009_internal).state) || ((int) id(hr009_internal).state >> 8) < since)) return NAN;
+      return x;
 
 number:
   - platform: modbus_controller
@@ -450,10 +465,10 @@ select:
       }
       return {};
     write_lambda: |-
-      // HR 120 packs other settings: read-modify-write via hr120_internal.
+      // HR 120 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr120_internal).state)) { ESP_LOGW("lxp", "HR 120 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr120_internal).state & ~0x0080) | ((((uint16_t) (value)) << 7) & 0x0080);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0080, word);
       id(hr120_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -472,6 +487,8 @@ switch:
     # note: 18kPV: boost goes active only with a generator on the AC input or in Micro-grid mode, and
     #       ordinary AC charging stands aside meanwhile
     # note: Other ESPHome projects may have labeled this FunctionEn2_GenPeakShaving
+    # note: ⚠️ 12000XP with ceaa-07xx: any write to HR 179 turns PV arc-fault protection off, and only
+    #       the inverter's screen can turn it on again
     id: GenBoostEn
     name: 'Generator boost'
     icon: mdi:engine
@@ -480,10 +497,10 @@ switch:
     address: 179
     bitmask: 0x0100
     write_lambda: |-
-      // HR 179 packs other settings: read-modify-write via hr179_internal.
+      // HR 179 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr179_internal).state)) { ESP_LOGW("lxp", "HR 179 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x0100) | ((((uint16_t) (x ? 1 : 0)) << 8) & 0x0100);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0100, word);
       id(hr179_internal).publish_state(word);
       item->publish_state(x);
       return {};
@@ -504,10 +521,10 @@ switch:
     address: 110
     bitmask: 0x0004
     write_lambda: |-
-      // HR 110 packs other settings: read-modify-write via hr110_internal.
+      // HR 110 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr110_internal).state)) { ESP_LOGW("lxp", "HR 110 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr110_internal).state & ~0x0004) | ((((uint16_t) (x ? 1 : 0)) << 2) & 0x0004);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0004, word);
       id(hr110_internal).publish_state(word);
       item->publish_state(x);
       return {};

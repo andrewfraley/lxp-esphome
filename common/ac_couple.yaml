@@ -207,7 +207,7 @@ number:
     modbus_controller_id: inverter_1_hold
     # what: AC coupling stops when battery voltage is at or above this, 0.1 V, default 54.0 V
     #       (12000XP, 6000XP; 6000XP writes HR 222 to 59.0 V). The 18kPV accepts 61.5-80.0 V, above
-    #       the other models' range; why is not traced.
+    #       the other models' range: its default 80.0 V means that AC coupling never stops by voltage.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#6000xp
@@ -246,6 +246,8 @@ switch:
     # note: Other ESPHome projects may have labeled this FunctionEn2_ACCoupling
     # note: The factory refuses a write with both AC couple (bit 11) and Smart load (bit 13) on; the
     #       re-read shows the value it kept
+    # note: ⚠️ 12000XP with ceaa-07xx: any write to HR 179 turns PV arc-fault protection off, and only
+    #       the inverter's screen can turn it on again
     id: ACCoupleEn
     name: "AC couple"
     icon: mdi:solar-power-variant
@@ -254,10 +256,10 @@ switch:
     address: 179
     bitmask: 0x0800
     write_lambda: |-
-      // HR 179 packs other settings: read-modify-write via hr179_internal.
+      // HR 179 packs other settings: write_holding_bits changes only these bits.
       if (std::isnan(id(hr179_internal).state)) { ESP_LOGW("lxp", "HR 179 not read yet"); return {}; }
       uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x0800) | (x ? 0x0800 : 0);
-      id(write_holding).execute(item->write_address(), word);
+      id(write_holding_bits).execute(item->write_address(), 0x0800, word);
       id(hr179_internal).publish_state(word);
       item->publish_state(x);
       return {};

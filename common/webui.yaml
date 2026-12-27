@@ -19,8 +19,6 @@
 # webui_overview in the model YAML.
 
 substitutions:
-  # The directory with this file, relative to the YAML being built.
-  webui_common_dir: common
   # The overview page: inverter or gridboss.
   webui_overview: inverter
 
@@ -170,6 +168,9 @@ lxp_webui:
             - 'Battery cell temperature minimum'
         - title: Limits from the battery
           names:
+            - 'Battery charge allowed'
+            - 'Battery discharge allowed'
+            - 'Battery requests charge'
             - 'Battery charge current maximum'
             - 'Battery discharge current maximum'
             - 'Battery charge voltage reference'
@@ -246,12 +247,20 @@ lxp_webui:
           names:
             - 'Export to grid'
             - 'Export to grid power limit'
+            - 'Export to grid power limit maximum'
             - 'Zero export'
         - title: Setup
           names:
             - 'Import from grid power limit'
             - 'AC input range'
             - 'Run without grid'
+            - 'Off-grid mode'
+            - 'Off-grid mode P1 start'
+            - 'Off-grid mode P1 end'
+            - 'Off-grid mode P2 start'
+            - 'Off-grid mode P2 end'
+            - 'Off-grid mode P3 start'
+            - 'Off-grid mode P3 end'
             - 'Micro-grid'
         - title: CT and meter
           names:
@@ -310,6 +319,8 @@ lxp_webui:
             - 'Grid trip over-frequency 3 time \(HF3\)'
         - title: Power control
           names:
+            - 'Soft start'
+            - 'Soft start rate'
             - 'Inverter active power limit'
             - 'Inverter reactive power mode'
             - 'Inverter power factor setpoint'
@@ -399,6 +410,10 @@ lxp_webui:
             - 'Generator remote start duration'
             - 'Generator warm-up time'
             - 'Generator cool-down time'
+            - 'Generator P1 start'
+            - 'Generator P1 end'
+            - 'Generator P2 start'
+            - 'Generator P2 end'
         - title: Charge
           names:
             - 'Generator start by SOC or voltage'
@@ -422,7 +437,7 @@ lxp_webui:
             - 'AC charge based on'
             - 'AC charge power limit'
             - 'AC charge current limit'
-            - 'AC charge wait for start threshold'
+            - 'AC charge timing'
             - 'AC charge start SOC'
             - 'AC charge end SOC'
             - 'AC charge start voltage'
@@ -431,8 +446,24 @@ lxp_webui:
             - 'AC charge P1 end'
             - 'AC charge P2 start'
             - 'AC charge P2 end'
+            - 'AC charge P2 power limit'
+            - 'AC charge P2 start SOC'
+            - 'AC charge P2 end SOC'
+            - 'AC charge P2 start voltage'
+            - 'AC charge P2 end voltage'
             - 'AC charge P3 start'
             - 'AC charge P3 end'
+            - 'AC charge P3 power limit'
+            - 'AC charge P3 start SOC'
+            - 'AC charge P3 end SOC'
+            - 'AC charge P3 start voltage'
+            - 'AC charge P3 end voltage'
+        - title: Quick charge
+          names:
+            - 'Quick charge'
+            - 'Quick charge time'
+            - 'Quick charge time left'
+            - 'Battery backup charge'
         - title: PV charge priority
           names:
             - 'PV charge priority'
@@ -443,8 +474,14 @@ lxp_webui:
             - 'PV charge priority P1 end'
             - 'PV charge priority P2 start'
             - 'PV charge priority P2 end'
+            - 'PV charge priority P2 power limit'
+            - 'PV charge priority P2 end SOC'
+            - 'PV charge priority P2 end voltage'
             - 'PV charge priority P3 start'
             - 'PV charge priority P3 end'
+            - 'PV charge priority P3 power limit'
+            - 'PV charge priority P3 end SOC'
+            - 'PV charge priority P3 end voltage'
         - title: AC first
           names:
             - 'AC first window active'
@@ -477,8 +514,15 @@ lxp_webui:
             - 'Forced discharge P1 end'
             - 'Forced discharge P2 start'
             - 'Forced discharge P2 end'
+            - 'Forced discharge P2 power limit'
+            - 'Forced discharge P2 end SOC'
+            - 'Forced discharge P2 end voltage'
             - 'Forced discharge P3 start'
             - 'Forced discharge P3 end'
+            - 'Forced discharge P3 power limit'
+            - 'Forced discharge P3 end SOC'
+            - 'Forced discharge P3 end voltage'
+            - 'Export PV only'
         - title: Peak-shaving
           names:
             - 'Peak-shaving'
@@ -517,6 +561,12 @@ lxp_webui:
             - 'Smart load end SOC'
             - 'Smart load start voltage'
             - 'Smart load end voltage'
+            - 'Smart load P1 start'
+            - 'Smart load P1 end'
+            - 'Smart load P2 start'
+            - 'Smart load P2 end'
+            - 'Smart load P3 start'
+            - 'Smart load P3 end'
     # So are the GridBOSS's smart ports, but for the two settings that all of them share.
     - sorting_group_id: topic_ports
       names:

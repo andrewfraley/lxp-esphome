@@ -192,7 +192,9 @@ Each rule is marked:
    - `<id>_kw_since` is for a register whose unit changed in a firmware update: the first
      communication firmware (HR 9 high byte) with the new unit. The entity shows one unit
      either way. HR 176 `MaxGridInputPower` is whole W before ceaa-07xx (12000XP) and
-     ccaa-xx12xx (6000XP).
+     ccaa-xx12xx (6000XP). `BatCurrent_BMS_tenths_since` is the same for IR 98 (0.01 A before).
+   - `<id>_since` is for a register that an older firmware doesn't have, or uses for something
+     else: the first communication firmware where it's right. See *Which firmware has what*.
    - `<id>_address` is for the same reading at another register on one model:
      `VgridL1N` / `VgridL2N` are IR 193/194 on the 12000XP and 6000XP, IR 140/141 on the
      18kPV (see rule 5).
@@ -245,7 +247,8 @@ Each rule is marked:
    different models, the analysis has one row per meaning (its `models` column
    says which model each applies to): use the name on the row for that model. On
    the 18kPV, IR 13 is `NoDisChgReason` and not `VacS`, IR 14 `GridOnOffCount`,
-   IR 21/22 `ExitReason1`/`ExitReason2` and IR 67 `OcpCount`. The same quantity
+   IR 21/22 `ExitReason1`/`ExitReason2` and IR 67 `OcpCount` (IR 151 from
+   FAAB-26xx on). The same quantity
    keeps one ID even at another address: IR 140/141 on the 18kPV are
    `VgridL1N`/`VgridL2N`, like IR 193/194 on the others (rule 4a). A name that
    joins two bytes splits between them: IR 145 `StatusPre_SubStatus` is
@@ -790,9 +793,10 @@ Neither do `datetime` entities (rule 14).
     packs several fields (flag words, 2-bit enums, hour/minute bytes, fan bytes)
     gets one entity per field: `switch` for a writable bit, `binary_sensor` for
     a read-only bit, `select` for a multi-bit enum, `number` for a byte value.
-    - Writes are read-modify-write from the register's `hrNNN_internal` copy, so a
-      write never clobbers its neighbours. If the copy hasn't been read yet,
-      refuse the edit with a log warning rather than guess.
+    - Writes go through `write_holding_bits` with the field's mask. It reads the register
+      first, so a write never clobbers its neighbours, even if they changed since the last
+      poll. The `hrNNN_internal` copy is only for showing the new value at once. If it hasn't
+      been read yet, refuse the edit with a log warning rather than guess.
 
 14. **HH:MM settings use ESPHome `datetime` time entities** (current). A time
     of day stored as an hour byte and a minute byte (the AC charge, AC-first,
@@ -1047,16 +1051,47 @@ Neither do `datetime` entities (rule 14).
       settings: `gridboss_smart_load.yaml` or `gridboss_ac_couple.yaml`. HR 20 itself is only shown, as
       writing it also switches the port off and it has to match the wiring. *Mode differs from
       dongle.yaml* says when the two don't agree.
-    - **What moves between firmware versions is shown only where it's right**: IR 580-582 on IAAB-16, by HR 9's
-      high byte.
+    - **What moves between firmware versions is read where that version has it**: IR 580-582 on IAAB-14 to -16,
+      and IR 581-583 on IAAB-13, by HR 9's high byte. On any other version it's unknown.
     - **Never add an entity that writes** HR 110, 203, 205, 319, 320, 322, 2100 or 4097 up. They change the
       grid protection, restart the unit or alter its calibration.
+
+## Which firmware has what
+
+A register can move, change its unit or change its meaning in a firmware update. lxp-firmware lists each
+change in
+[by-firmware.md](https://github.com/jsharkey/lxp-firmware/blob/main/docs/wiring/ARM-UART5-dongle/generated/by-firmware.md),
+and what to do depends on the kind:
+
+- **It moved, or its unit changed:** pick the register or the scale by the version, so the entity means the
+  same on all of them.
+- **An older version has something else there, or a 0 that looks like a reading:** the entity is unknown there.
+  `SOH` is an example.
+- **An older version always reads 0, and 0 is also a normal value** (a power, an energy, an on/off state): leave
+  it, and say so in a `note:`. The calculated load adds some of them up, so they can't be unknown.
+- **A write does harm, or sets something else than its name says:** refuse it. Log why, publish `x` and run
+  `refused_refresh`, which puts the real value back.
+- **An older version doesn't have the register, or does nothing with it:** unknown, and a write is refused with
+  `refuse_too_old`. The lambda and the write lambda both compare `id(hr009_internal).state >= (0x2A << 8)`, with the
+  version from the data or a later one where the setting first does something; `dongle_data.py --esphome` checks
+  that. A switch can't be unknown, so it's off. **Only poll a register that older versions answer**: a refused read
+  repeats an error for ever. The 18kPV answers HR 225-499 on every version, but not HR 500 and up. Its newer settings
+  are in `18kpv/18kpv_newer.yaml`.
+- **A select has other options:** offer only what the inverter takes, with `common/select_list.h`. *Grid
+  regulation profile* is an example. Its `optionsmap` holds places in the list rather than the register's
+  numbers, so the lambda never returns `{}`.
+- **A range or a default changed:** nothing. The inverter refuses what it can't take, and the read after the
+  write shows what it kept.
+
+The communication firmware is the high byte of HR 9 (`hr009_internal`), and the inverter (DSP) firmware the low
+byte of HR 10 (`hr010_internal`). Until they are read, the entity is unknown and a write is refused. **A
+`sensor`'s lambda has to return `NAN` for that, not `{}`**: ESPHome then publishes the register itself.
 
 ## Keeping up with the analysis
 
 The YAMLs were last brought in line with lxp-firmware `main` at:
 
-    analysis-base: 3e9bf82
+    analysis-base: 490bf03
 
 That is the commit whose `fields.md` and per-register docs the YAMLs match.
 If later commits are applied out of turn, list them on an `ahead of base:` line
@@ -1218,10 +1253,11 @@ Fields rated high or very high that a model doesn't publish are in
   (rule 12, owner decision 2026-12).
 - **Consistency pass over the names** (2026-12, owner decision): the names in rule 7b
   and the fault texts in rule 23 are the result; older names in the entries above are
-  history. Also settled there: 18kPV IR 170 is *Load power without EPS*, the 18kPV's *AC
-  charge wait for start threshold* says what the switch does, *EPS* is used rather than
+  history. Also settled there: 18kPV IR 170 is *Load power without EPS*, *EPS* is used rather than
   *off-grid* for the backup output, and *Clear PV arc fault* is a button. It clears its
   own bit after 30 s, as the 18kPV would keep it set until a restart.
+- **18kPV *AC charge timing*** (2026-12, owner decision): one select for HR 120 bits 1-3. It takes the place
+  of the switch *AC charge wait for start threshold*, which had no room for the third choice that FAAB-20xx added.
 - **HR 203 option names** (2026-12, owner decision): the *Grid regulation profile* options
   spell out the firmware's names and add the place (*California Rule 21*, not
   *USA(rule21)*). The places are general knowledge, not from the firmware.
