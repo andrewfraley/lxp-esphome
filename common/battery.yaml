@@ -608,7 +608,8 @@ binary_sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#xr-60
     # note: Off can come from the battery or from a limit of the inverter's own, such as a full battery
     #       or the system charge limit
-    # note: Internal on the 6000XP, where IR 95 is only medium
+    # note: Internal on the 6000XP, where this bit is only medium: ccaa-xx12xx keeps it off until the
+    #       first battery reading, and applies the system charge limits without the 12000XP's wait
     id: BatChargeAllowed
     name: 'Battery charge allowed'
     internal: ${BatChargeAllowed_internal}
@@ -623,9 +624,9 @@ binary_sensor:
     #       battery state.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#18kpv
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#xr-60
     # note: Off can come from the battery or from the inverter
-    # note: Internal on the 6000XP, where IR 95 is only medium
     id: BatDischargeAllowed
     name: 'Battery discharge allowed'
     internal: ${BatDischargeAllowed_internal}
@@ -640,10 +641,10 @@ binary_sensor:
     #       state.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#18kpv
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#xr-60
     # note: From the firmware and EG4's site (BMS Force Charge). Nobody has compared it with a battery
     #       that was asking
-    # note: Internal on the 6000XP, where IR 95 is only medium
     id: BatForceChargeRequest
     name: 'Battery requests charge'
     internal: ${BatForceChargeRequest_internal}

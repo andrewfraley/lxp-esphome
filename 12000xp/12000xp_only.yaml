@@ -281,6 +281,8 @@ switch:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md
     # note: Other ESPHome projects may have labeled this FunctionEn2_RSDDisable
     # note: register bit 14 is RSDDisable; this switch shows it inverted, as the HMI does.
+    # note: ⚠️ 12000XP with ceaa-07xx: any write to HR 179 turns PV arc-fault protection off, and only
+    #       the inverter's screen can turn it on again
     id: RSDDisable
     name: 'RSD enable'
     icon: mdi:fire-alert

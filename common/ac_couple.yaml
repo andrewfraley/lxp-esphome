@@ -246,6 +246,8 @@ switch:
     # note: Other ESPHome projects may have labeled this FunctionEn2_ACCoupling
     # note: The factory refuses a write with both AC couple (bit 11) and Smart load (bit 13) on; the
     #       re-read shows the value it kept
+    # note: ⚠️ 12000XP with ceaa-07xx: any write to HR 179 turns PV arc-fault protection off, and only
+    #       the inverter's screen can turn it on again
     id: ACCoupleEn
     name: "AC couple"
     icon: mdi:solar-power-variant

@@ -393,9 +393,9 @@ binary_sensor:
   BatChargeAllowed:
     12000xp, 18kpv, xr60: {"name": "Battery charge allowed", "icon": "mdi:battery-arrow-up", "category": "diagnostic", "register": "IR 95 & 0x1"}
   BatDischargeAllowed:
-    12000xp, 18kpv, xr60: {"name": "Battery discharge allowed", "icon": "mdi:battery-arrow-down", "category": "diagnostic", "register": "IR 95 & 0x2"}
+    inverters: {"name": "Battery discharge allowed", "icon": "mdi:battery-arrow-down", "category": "diagnostic", "register": "IR 95 & 0x2"}
   BatForceChargeRequest:
-    12000xp, 18kpv, xr60: {"name": "Battery requests charge", "icon": "mdi:battery-alert-variant-outline", "category": "diagnostic", "register": "IR 95 & 0x10"}
+    inverters: {"name": "Battery requests charge", "icon": "mdi:battery-alert-variant-outline", "category": "diagnostic", "register": "IR 95 & 0x10"}
   FaultCode_BMS_summary:
     inverters: {"name": "Battery fault codes summary", "category": "diagnostic", "class": "problem"}
   FaultCode_summary:
@@ -763,7 +763,8 @@ number:
     18kpv: {"name": "PV charge priority end voltage", "icon": "mdi:battery-arrow-up", "category": "config", "class": "voltage", "unit": "V", "range": "48 to 59, step 0.1", "register": "HR 201"}
     xr60: {"name": "PV charge priority end voltage", "icon": "mdi:battery-arrow-up", "category": "config", "class": "voltage", "unit": "V", "range": "80 to 118, step 0.1", "register": "HR 201"}
   QuickChargeMinutes:
-    12000xp, 6000xp, 18kpv: {"name": "Quick charge time", "icon": "mdi:battery-charging-high", "category": "config", "class": "duration", "unit": "min", "range": "0 to 65535, step 1", "register": "HR 234"}
+    12000xp, 6000xp: {"name": "Quick charge time", "icon": "mdi:battery-charging-high", "category": "config", "class": "duration", "unit": "min", "range": "0 to 65535, step 1", "register": "HR 234"}
+    18kpv, xr60: {"name": "Quick charge time", "icon": "mdi:battery-charging-high", "category": "config", "class": "duration", "unit": "min", "range": "1 to 65535, step 1", "register": "HR 234"}
   ReactivePowerPercentCMD:
     18kpv: {"name": "Inverter reactive power setpoint", "icon": "mdi:percent", "category": "config", "unit": "%", "range": "0 to 60, step 1", "register": "HR 61"}
   ReconnectTime:
@@ -944,7 +945,7 @@ switch:
   PVArcEn:
     inverters: {"name": "PV arc-fault protection", "icon": "mdi:flash-alert", "category": "config", "register": "HR 179 & 0x1000"}
   QuickChargeEnable:
-    18kpv: {"name": "Quick charge", "icon": "mdi:battery-charging-high", "category": "config", "register": "HR 233 & 0x1"}
+    18kpv, xr60: {"name": "Quick charge", "icon": "mdi:battery-charging-high", "category": "config", "register": "HR 233 & 0x1"}
   RSDDisable:
     12000xp, xr60: {"name": "RSD enable", "icon": "mdi:fire-alert", "category": "config", "register": "HR 179 & 0x4000"}
     6000xp: {"name": "RSD function", "icon": "mdi:fire-alert", "category": "config", "register": "HR 179 & 0x4000"}
@@ -1021,13 +1022,13 @@ datetime:
   ForcedDischgStart2:
     18kpv, xr60: {"name": "Forced discharge P3 start", "icon": "mdi:clock-outline", "category": "config"}
   GenT1End:
-    18kpv: {"name": "Generator P1 end", "icon": "mdi:clock-outline", "category": "config"}
+    12000xp, 18kpv, xr60: {"name": "Generator P1 end", "icon": "mdi:clock-outline", "category": "config"}
   GenT1Start:
-    18kpv: {"name": "Generator P1 start", "icon": "mdi:clock-outline", "category": "config"}
+    12000xp, 18kpv, xr60: {"name": "Generator P1 start", "icon": "mdi:clock-outline", "category": "config"}
   GenT2End:
-    18kpv: {"name": "Generator P2 end", "icon": "mdi:clock-outline", "category": "config"}
+    12000xp, 18kpv, xr60: {"name": "Generator P2 end", "icon": "mdi:clock-outline", "category": "config"}
   GenT2Start:
-    18kpv: {"name": "Generator P2 start", "icon": "mdi:clock-outline", "category": "config"}
+    12000xp, 18kpv, xr60: {"name": "Generator P2 start", "icon": "mdi:clock-outline", "category": "config"}
   OffGridT1End:
     18kpv: {"name": "Off-grid mode P1 end", "icon": "mdi:clock-outline", "category": "config"}
   OffGridT1Start:

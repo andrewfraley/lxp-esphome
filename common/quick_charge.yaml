@@ -1,20 +1,22 @@
 # Quick charge: charging the battery from the grid right now, for a set time (HR 233-234, IR 210).  core.yaml includes it on
-# the models that set supports_quick_charge: true, all but the XR 60, whose timer isn't proven; ids are shared across
-# the files.
+# the models that set supports_quick_charge: true: the inverters; ids are shared across the files.
 #
 # - 12000XP and 6000XP: setting the time starts it, and 0 ends it.  They have no switch.
-# - 18kPV: the switch starts it with 60 minutes, and only then can the time be changed.
+# - 18kPV and XR 60: the switch starts it with 60 minutes, and only then can the time be changed.  The
+#   time can't be set to 0: the switch ends it.
 #
 # Each model sets <id>_since, the first communication firmware (HR 9 high byte) that has the register.  Before it, and
 # until HR 9 has been read, the entity is unknown (a switch is off) and a write is refused.
 #
-# The two switches are only on the 18kPV: <id>_internal.
+# The first switch is only on the 18kPV and XR 60, the second only on the 18kPV, and the XR 60 doesn't have the time left
+# in seconds (its IR 210 is always 0): <id>_internal.
 
 substitutions:
   QuickChargeEnable_internal: true
   QuickChargeEnable_since: 0x100
   BatteryBackupCharge_internal: true
   BatteryBackupCharge_since: 0x100
+  QuickChargeRemaining_internal: false
 
 sensor:
   - platform: modbus_controller
@@ -27,6 +29,7 @@ sensor:
     #       telemetry, so it is up to date
     id: QuickChargeRemaining
     name: 'Quick charge time left'
+    internal: ${QuickChargeRemaining_internal}
     icon: mdi:battery-charging-high
     entity_category: diagnostic
     register_type: read
@@ -48,7 +51,8 @@ number:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/diagnostics.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/diagnostics.md#6000xp
     # note: 12000XP and 6000XP: a write starts a quick charge at once, and 0 ends it
-    # note: 18kPV: the inverter refuses it while *Quick charge* is off. Turning that on sets 60
+    # note: 18kPV and XR 60: the inverter refuses it while *Quick charge* is off. Turning that on
+    #       sets 60. It refuses 0 too: turn *Quick charge* off instead
     # note: It counts down by itself, and shows that with the next read of the settings
     id: QuickChargeMinutes
     name: 'Quick charge time'
@@ -60,7 +64,7 @@ number:
     unit_of_measurement: 'min'
     device_class: duration
     mode: box
-    min_value: 0  # manual silent, firmware enforces 0
+    min_value: ${QuickChargeMinutes_min}
     max_value: 65535  # manual silent, firmware enforces nothing
     step: 1
     lambda: |-

@@ -49,8 +49,10 @@ substitutions:
   supports_pv: true
   supports_pv_charge_priority: true
   supports_ac_charge: true
+  supports_quick_charge: true
   supports_ac_couple: true
   supports_generator: true
+  supports_generator_windows: true
   supports_smart_load: true
   supports_grid: true
   supports_eps: true
@@ -67,6 +69,14 @@ substitutions:
   FloatChargeVolt_max: 118  # manual silent, firmware enforces 118
   SystemChargeVoltLimit_min: 75  # manual silent, firmware enforces 75
   SystemChargeVoltLimit_max: 118  # manual silent, firmware enforces 118
+
+  # Quick charge (../common/quick_charge.yaml).
+  QuickChargeEnable_internal: false
+  QuickChargeEnable_since: 0
+  QuickChargeMinutes_since: 0
+  QuickChargeMinutes_min: 1  # manual silent, firmware enforces 1 while quick charge is on
+  QuickChargeRemaining_internal: true
+  QuickChargeRemaining_since: 0x100
 
   # Discharge (../common/discharge.yaml).
   PtoUserStartdischg_internal: false
@@ -86,7 +96,8 @@ substitutions:
   PtoUserStartdischg_min: 1  # manual silent, firmware enforces 1
   PtoUserStartdischg_max: 65535  # manual silent, firmware enforces nothing, EG4's app says 65535
 
-  # Generator (../common/generator.yaml).
+  # Generator (../common/generator.yaml, generator_windows.yaml).
+  GenWindows_since: 0
   GenPower_internal: false
   Egen_day_internal: false
   Egen_all_internal: false

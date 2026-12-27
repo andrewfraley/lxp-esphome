@@ -448,6 +448,8 @@ button:
     #       LCD clears it again. So 30 s after the press, this clears the bit if it still reads 1
     # note: 6000XP: the Monitor Center's PV Arc Fault Clear, and the Lux manual's Clear AFCI Fault,
     #       set this bit
+    # note: ⚠️ 12000XP with ceaa-07xx: this turns PV arc-fault protection off, and only the inverter's
+    #       screen can turn it on again
     id: AFCIAlarmClr
     name: "Clear PV arc fault"
     icon: mdi:flash-alert
@@ -498,6 +500,8 @@ switch:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#xr-60
     # note: Other ESPHome projects may have labeled this FunctionEn2_PVArcEn
+    # note: ⚠️ 12000XP with ceaa-07xx: any write to HR 179 turns PV arc-fault protection off, and only
+    #       the inverter's screen can turn it on again
     id: PVArcEn
     name: 'PV arc-fault protection'
     icon: mdi:flash-alert

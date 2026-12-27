@@ -67,8 +67,6 @@ substitutions:
 
   # Battery (../common/battery.yaml).
   BatChargeAllowed_internal: true
-  BatDischargeAllowed_internal: true
-  BatForceChargeRequest_internal: true
   SOH_since: 0x12  # always 0 before ccaa-xx12xx
   BatCurrent_BMS_tenths_since: 0x0C  # 0.01 A before ccaa-xx0Cxx
 
@@ -93,6 +91,7 @@ substitutions:
 
   # Quick charge (../common/quick_charge.yaml).
   QuickChargeMinutes_since: 0x12
+  QuickChargeMinutes_min: 0  # manual silent, firmware enforces 0
   QuickChargeRemaining_since: 0x12
 
   # Discharge (../common/discharge.yaml).

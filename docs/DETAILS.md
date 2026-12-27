@@ -70,6 +70,13 @@ cross-checked it against the manual, the protocol PDF and the Monitor Center.  [
 
 * *Quick charge time* and *Quick charge time left* are there from ceaa-07xx, and on the 6000XP from ccaa-xx12xx.
   **Setting the time starts a charge from the grid at once**; 0 ends it.
+* *Generator P1* and *P2* *start* and *end* are there from ceaa-07xx.  Before, they are unknown and an edit is refused.
+* ⚠️ **With ceaa-07xx, changing some settings from Home Assistant turns *PV arc-fault protection* off.**  Only the
+  inverter's own screen can turn it on again: turning the switch on here does nothing.  They share one register
+  (HR 179), and the firmware drops the protection on any write to it.  So after changing one of these, check it on
+  the screen if you use it: *AC couple*, *Smart load*, *Smart load always on with grid*, *Generator boost*, *RSD
+  enable* and *Clear PV arc fault*.  Older firmware (ceaa-03xx to -06xx) and the 6000XP don't do this.  Newer firmware
+  than ceaa-07xx hasn't been looked at.
 
 ## EG4 18kPV
 
@@ -210,6 +217,8 @@ It is close to the 18kPV, and most entities are the same.  What to know:
 * **Not there, as they aren't proven:** the serial number, the grid connect and trip settings, the
   parallel state, the voltage of each grid leg and the EPS energy of each leg.
 * **The battery packs** are published as on every model (MAPPING.md rule 3a).
+* ***Quick charge*** starts a charge from the grid for 60 minutes.  *Quick charge time* can be changed only while it is
+  on, counts down, and can't be set to 0: turn *Quick charge* off instead.  The 18kPV works the same way.
 * **Parallel system type** offers *2 x 208 master* as 4.  We don't know if the inverter then reads back 4,
   or 0 as the 18kPV does.  A 0 shows nothing.
 
@@ -321,9 +330,10 @@ only the `gridboss_*` groups, as its registers mean other things.
 | `grid` | All | Grid readings, CT and grid settings |
 | `grid_protection` | 18kPV | Grid connect window, trip table, grid type and standard, output limits |
 | `ac_charge` | All | Charging the battery from the grid (below) |
-| `quick_charge` | 18kPV, 12000XP, 6000XP | *Quick charge time* and *Quick charge time left*; the switches *Quick charge* and *Battery backup charge* are on the 18kPV only |
+| `quick_charge` | All but the GridBOSS | *Quick charge time*, and *Quick charge time left* on all but the XR 60. The switch *Quick charge* is on the 18kPV and XR 60, and *Battery backup charge* on the 18kPV only |
 | `ac_first` | 12000XP, 6000XP | The three AC First windows (HR 152-157) and *AC first window active* (IR 126 bit 8).  The 18kPV and XR 60 have no AC First |
 | `generator` | All | Generator readings and settings, and micro-grid |
+| `generator_windows` | 12000XP, 18kPV, XR 60 | *Generator P1* and *P2* *start* and *end* |
 | `ac_couple` | All | AC couple (below) |
 | `smart_load` | All | Smart load (below) |
 | `eps` | All | The backup output, its nominal voltage and frequency, and *PV off-grid without battery* |

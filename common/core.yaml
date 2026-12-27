@@ -54,6 +54,7 @@ substitutions:
   supports_ac_first: false
   supports_quick_charge: false
   supports_generator: false
+  supports_generator_windows: false
   supports_smart_load: false
   supports_grid: false
   supports_grid_protection: false
@@ -90,6 +91,7 @@ packages:
   ac_first: !include {file: ac_first.yaml, condition: "${supports_ac_first}"}
   quick_charge: !include {file: quick_charge.yaml, condition: "${supports_quick_charge}"}
   generator: !include {file: generator.yaml, condition: "${supports_generator}"}
+  generator_windows: !include {file: generator_windows.yaml, condition: "${supports_generator_windows}"}
   smart_load: !include {file: smart_load.yaml, condition: "${supports_smart_load}"}
   grid: !include {file: grid.yaml, condition: "${supports_grid}"}
   grid_protection: !include {file: grid_protection.yaml, condition: "${supports_grid_protection}"}
@@ -118,7 +120,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.09"
+    version: "1.10"
   on_boot:
     priority: -100
     then:

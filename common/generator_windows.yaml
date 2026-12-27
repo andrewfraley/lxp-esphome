@@ -1,0 +1,149 @@
+# The two time windows that the generator may run in (HR 256-259).  core.yaml includes it on the models that set
+# supports_generator_windows: true: all but the 6000XP, whose ratings are only medium.  ids are shared across the files.
+#
+# Each model sets GenWindows_since, the first communication firmware (HR 9 high byte) that has them.  Before it, and until
+# HR 9 has been read, they are unknown and a write is refused.
+
+sensor:
+  # what: Internal copy of the whole HR 256 word, as the source of GenT1Start.
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#xr-60
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+  - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr256_internal, name: 'HR 256 internal', internal: true, register_type: holding, address: 256, value_type: U_WORD, accuracy_decimals: 0, on_value: {component.update: GenT1Start}}
+  # what: Internal copy of the whole HR 257 word, as the source of GenT1End.
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#xr-60
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+  - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr257_internal, name: 'HR 257 internal', internal: true, register_type: holding, address: 257, value_type: U_WORD, accuracy_decimals: 0, on_value: {component.update: GenT1End}}
+  # what: Internal copy of the whole HR 258 word, as the source of GenT2Start.
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#xr-60
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+  - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr258_internal, name: 'HR 258 internal', internal: true, register_type: holding, address: 258, value_type: U_WORD, accuracy_decimals: 0, on_value: {component.update: GenT2Start}}
+  # what: Internal copy of the whole HR 259 word, as the source of GenT2End.
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#xr-60
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+  - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr259_internal, name: 'HR 259 internal', internal: true, register_type: holding, address: 259, value_type: U_WORD, accuracy_decimals: 0, on_value: {component.update: GenT2End}}
+
+datetime:
+  - platform: template
+    # what: When the generator may run: the window starts at this time (P1).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#xr-60
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Only from FAAB-20xx (18kPV) and ceaa-07xx (12000XP): unknown before, and writes are
+    #       refused
+    # note: The default is 0:00 to 23:59 for P1, and P2 off (both 0:00)
+    # note: Analysis fields GenT<n>StartHour/StartMinute/EndHour/EndMinute, one byte each
+    id: GenT1Start
+    name: "Generator P1 start"
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (${GenWindows_since} << 8)) || std::isnan(id(hr256_internal).state)) return {};
+      uint16_t w = (uint16_t) id(hr256_internal).state;
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (${GenWindows_since} << 8))) { id(refuse_too_old).execute(256); return; }
+          // HR 256 holds only this time: low byte hour, high byte minute.
+          uint16_t w = (uint16_t) (x.hour | (x.minute << 8));
+          id(write_holding).execute(256, w);
+          id(hr256_internal).publish_state(w);
+  - platform: template
+    # what: When the generator may run: the window ends at this time (P1).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#xr-60
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Only from FAAB-20xx (18kPV) and ceaa-07xx (12000XP): unknown before, and writes are
+    #       refused
+    # note: The default is 0:00 to 23:59 for P1, and P2 off (both 0:00)
+    # note: Analysis fields GenT<n>StartHour/StartMinute/EndHour/EndMinute, one byte each
+    id: GenT1End
+    name: "Generator P1 end"
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (${GenWindows_since} << 8)) || std::isnan(id(hr257_internal).state)) return {};
+      uint16_t w = (uint16_t) id(hr257_internal).state;
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (${GenWindows_since} << 8))) { id(refuse_too_old).execute(257); return; }
+          // HR 257 holds only this time: low byte hour, high byte minute.
+          uint16_t w = (uint16_t) (x.hour | (x.minute << 8));
+          id(write_holding).execute(257, w);
+          id(hr257_internal).publish_state(w);
+  - platform: template
+    # what: When the generator may run: the window starts at this time (P2).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#xr-60
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Only from FAAB-20xx (18kPV) and ceaa-07xx (12000XP): unknown before, and writes are
+    #       refused
+    # note: The default is 0:00 to 23:59 for P1, and P2 off (both 0:00)
+    # note: Analysis fields GenT<n>StartHour/StartMinute/EndHour/EndMinute, one byte each
+    id: GenT2Start
+    name: "Generator P2 start"
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (${GenWindows_since} << 8)) || std::isnan(id(hr258_internal).state)) return {};
+      uint16_t w = (uint16_t) id(hr258_internal).state;
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (${GenWindows_since} << 8))) { id(refuse_too_old).execute(258); return; }
+          // HR 258 holds only this time: low byte hour, high byte minute.
+          uint16_t w = (uint16_t) (x.hour | (x.minute << 8));
+          id(write_holding).execute(258, w);
+          id(hr258_internal).publish_state(w);
+  - platform: template
+    # what: When the generator may run: the window ends at this time (P2).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#xr-60
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Only from FAAB-20xx (18kPV) and ceaa-07xx (12000XP): unknown before, and writes are
+    #       refused
+    # note: The default is 0:00 to 23:59 for P1, and P2 off (both 0:00)
+    # note: Analysis fields GenT<n>StartHour/StartMinute/EndHour/EndMinute, one byte each
+    id: GenT2End
+    name: "Generator P2 end"
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (${GenWindows_since} << 8)) || std::isnan(id(hr259_internal).state)) return {};
+      uint16_t w = (uint16_t) id(hr259_internal).state;
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (${GenWindows_since} << 8))) { id(refuse_too_old).execute(259); return; }
+          // HR 259 holds only this time: low byte hour, high byte minute.
+          uint16_t w = (uint16_t) (x.hour | (x.minute << 8));
+          id(write_holding).execute(259, w);
+          id(hr259_internal).publish_state(w);

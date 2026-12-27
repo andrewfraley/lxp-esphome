@@ -60,6 +60,7 @@ substitutions:
   supports_ac_couple: true
   supports_quick_charge: true
   supports_generator: true
+  supports_generator_windows: true
   supports_smart_load: true
   supports_grid: true
   supports_grid_protection: true
@@ -89,6 +90,7 @@ substitutions:
   BatteryBackupCharge_internal: false
   BatteryBackupCharge_since: 0x18
   QuickChargeMinutes_since: 0x18
+  QuickChargeMinutes_min: 1  # manual silent, firmware enforces 1 while quick charge is on
   QuickChargeRemaining_since: 0x26
 
   # Discharge (../common/discharge.yaml).
@@ -115,7 +117,8 @@ substitutions:
   PtoUserStartdischg_min: 50  # manual says 50, firmware enforces 0
   PtoUserStartdischg_max: 100  # manual says 100, firmware enforces nothing
 
-  # Generator (../common/generator.yaml).
+  # Generator (../common/generator.yaml, generator_windows.yaml).
+  GenWindows_since: 0x20
   GenPower_internal: false
   Egen_day_internal: false
   Egen_all_internal: false

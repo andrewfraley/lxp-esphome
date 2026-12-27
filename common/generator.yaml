@@ -487,6 +487,8 @@ switch:
     # note: 18kPV: boost goes active only with a generator on the AC input or in Micro-grid mode, and
     #       ordinary AC charging stands aside meanwhile
     # note: Other ESPHome projects may have labeled this FunctionEn2_GenPeakShaving
+    # note: ⚠️ 12000XP with ceaa-07xx: any write to HR 179 turns PV arc-fault protection off, and only
+    #       the inverter's screen can turn it on again
     id: GenBoostEn
     name: 'Generator boost'
     icon: mdi:engine
