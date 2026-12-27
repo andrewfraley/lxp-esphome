@@ -85,6 +85,28 @@ number:
       item->publish_state(x);
       return {};
 
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: How fast the output power rises after the unit connects.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/inverter-power.md#18kpv
+    # note: 1000 is from zero to full power in one minute. It counts only while *Soft start* is on
+    id: PowerSoftStartSlope
+    name: 'Soft start rate'
+    icon: mdi:chart-line-variant
+    entity_category: config
+    register_type: holding
+    address: 63
+    value_type: U_WORD
+    unit_of_measurement: '‰/min'
+    mode: box
+    min_value: 0
+    max_value: 60000
+    step: 1
+    write_lambda: |-
+      id(write_holding).execute(item->write_address(), lroundf(x));
+      item->publish_state(x);
+      return {};
+
 select:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
@@ -212,5 +234,26 @@ switch:
       uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x4000) | ((((uint16_t) (x ? 1 : 0)) << 14) & 0x4000);
       id(write_holding_bits).execute(item->write_address(), 0x4000, word);
       id(hr179_internal).publish_state(word);
+      item->publish_state(x);
+      return {};
+
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: Raises the power slowly after connecting to the grid, by the Modbus PDF.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#18kpv
+    # note: How fast is *Soft start rate* (HR 63)
+    id: FuncEn_GridOnPowerSSEn
+    name: 'Soft start'
+    icon: mdi:chart-line-variant
+    entity_category: config
+    register_type: holding
+    address: 21
+    bitmask: 0x0040
+    write_lambda: |-
+      // HR 21 packs other settings: write_holding_bits changes only these bits.
+      if (std::isnan(id(hr021_internal).state)) { ESP_LOGW("lxp", "HR 21 not read yet"); return {}; }
+      uint16_t word = ((uint16_t) id(hr021_internal).state & ~0x0040) | ((((uint16_t) (x ? 1 : 0)) << 6) & 0x0040);
+      id(write_holding_bits).execute(item->write_address(), 0x0040, word);
+      id(hr021_internal).publish_state(word);
       item->publish_state(x);
       return {};

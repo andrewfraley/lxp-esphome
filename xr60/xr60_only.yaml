@@ -144,3 +144,23 @@ switch:
       id(hr179_internal).publish_state(word);
       item->publish_state(x);
       return {};
+
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: Runs the inverter as if it had no grid.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#xr-60
+    # note: It stays off the grid while the battery is above the on-grid discharge limit, and
+    #       connects again below it
+    # note: The 12000XP and 6000XP have the green function at this bit (FunctionEn1_b14)
+    id: OffGridMode
+    name: "Off-grid mode"
+    icon: mdi:transmission-tower-off
+    entity_category: config
+    register_type: holding
+    address: 110
+    bitmask: 0x4000
+    write_lambda: |-
+      // HR 110 packs other settings: write_holding_bits changes only this bit.
+      id(write_holding_bits).execute(item->write_address(), 0x4000, x ? 0x4000 : 0);
+      item->publish_state(x);
+      return {};

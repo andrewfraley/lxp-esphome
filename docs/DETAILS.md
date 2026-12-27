@@ -103,6 +103,9 @@ section, where its 18kPV rating is.  The rules above apply, plus:
 * *Battery backup charge* also sets *AC charge end SOC* to 100 %, or *AC charge end voltage* to 57.6 V, and leaves
   it there.
 * *Off-grid mode* does nothing before inverter firmware FAAB-xx12.
+* *Export PV only* works in the *Forced discharge* windows, also with *Forced discharge* off: the PV power goes to the
+  grid, the battery runs the loads, and it isn't charged from PV.  Also on the XR 60.
+* *Soft start rate* counts only while *Soft start* is on.  1000 ‰/min is from zero to full power in one minute.
 * From FAAB-26xx, *Quick charge time left* is read at IR 210.  Before, IR 186-499 read zeros.  IR 500 and up answers
   with an exception, so nothing reads there.
 * Load power and energy are the inverter's own: `Pload` (IR 170) and `Eload_day` / `Eload_all`

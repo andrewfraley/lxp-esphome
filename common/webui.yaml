@@ -316,6 +316,8 @@ lxp_webui:
             - 'Grid trip over-frequency 3 time \(HF3\)'
         - title: Power control
           names:
+            - 'Soft start'
+            - 'Soft start rate'
             - 'Inverter active power limit'
             - 'Inverter reactive power mode'
             - 'Inverter power factor setpoint'
@@ -517,6 +519,7 @@ lxp_webui:
             - 'Forced discharge P3 power limit'
             - 'Forced discharge P3 end SOC'
             - 'Forced discharge P3 end voltage'
+            - 'Export PV only'
         - title: Peak-shaving
           names:
             - 'Peak-shaving'

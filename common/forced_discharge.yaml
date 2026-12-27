@@ -141,6 +141,30 @@ switch:
       item->publish_state(x);
       return {};
 
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: Inside the forced discharge windows, sends the PV power to the grid while the battery
+    #       only covers the loads. The Modbus PDF calls this bit battery wake-up.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#18kpv
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#xr-60
+    # note: It works in the *Forced discharge P1* to *P3* windows, also with *Forced discharge* off
+    # note: XR 60: the inverter takes it only with *Export to grid* on and its power limit above 0
+    id: ExportPVOnly
+    name: 'Export PV only'
+    icon: mdi:solar-power
+    entity_category: config
+    register_type: holding
+    address: 179
+    bitmask: 0x0008
+    write_lambda: |-
+      // HR 179 packs other settings: write_holding_bits changes only these bits.
+      if (std::isnan(id(hr179_internal).state)) { ESP_LOGW("lxp", "HR 179 not read yet"); return {}; }
+      uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x0008) | ((((uint16_t) (x ? 1 : 0)) << 3) & 0x0008);
+      id(write_holding_bits).execute(item->write_address(), 0x0008, word);
+      id(hr179_internal).publish_state(word);
+      item->publish_state(x);
+      return {};
+
 datetime:
   - platform: template
     # what: 18kPV only: the three forced-discharge windows, packed low byte hour, high byte minute.

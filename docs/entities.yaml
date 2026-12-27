@@ -748,6 +748,8 @@ number:
     xr60: {"name": "Peak-shaving start voltage 2", "icon": "mdi:chart-bell-curve", "category": "config", "class": "voltage", "unit": "V", "range": "75.1 to 118, step 0.1", "register": "HR 219"}
   PFCMD:
     18kpv: {"name": "Inverter power factor setpoint", "icon": "mdi:angle-acute", "category": "config", "class": "power_factor", "range": "0.75 to 1, step 0.001", "register": "HR 62"}
+  PowerSoftStartSlope:
+    18kpv: {"name": "Soft start rate", "icon": "mdi:chart-line-variant", "category": "config", "unit": "‰/min", "range": "0 to 60000, step 1", "register": "HR 63"}
   PtoUserStartdischg:
     18kpv: {"name": "Battery discharge start import power", "icon": "mdi:battery-arrow-down", "category": "config", "class": "power", "unit": "W", "range": "50 to 100, step 1", "register": "HR 116"}
     xr60: {"name": "Battery discharge start import power", "icon": "mdi:battery-arrow-down", "category": "config", "class": "power", "unit": "W", "range": "1 to 65535, step 1", "register": "HR 116"}
@@ -873,6 +875,8 @@ switch:
     18kpv, xr60: {"name": "CT direction reversed", "icon": "mdi:current-ac", "category": "config", "register": "HR 179 & 0x1"}
   BatteryBackupCharge:
     18kpv: {"name": "Battery backup charge", "icon": "mdi:battery-charging-high", "category": "config", "register": "HR 233 & 0x2"}
+  ExportPVOnly:
+    18kpv, xr60: {"name": "Export PV only", "icon": "mdi:solar-power", "category": "config", "register": "HR 179 & 0x8"}
   Fan1Slope:
     12000xp: {"name": "Fan 1 slope", "icon": "mdi:fan-chevron-up", "category": "config", "register": "HR 178 & 0x1"}
   Fan2Slope:
@@ -891,6 +895,8 @@ switch:
     18kpv, xr60: {"name": "PV charge priority", "icon": "mdi:battery-arrow-up", "category": "config", "register": "HR 21 & 0x800"}
   FuncEn_ForcedDischgEn:
     18kpv, xr60: {"name": "Forced discharge", "icon": "mdi:battery-arrow-down", "category": "config", "register": "HR 21 & 0x400"}
+  FuncEn_GridOnPowerSSEn:
+    18kpv: {"name": "Soft start", "icon": "mdi:chart-line-variant", "category": "config", "register": "HR 21 & 0x40"}
   FuncEn_ISOEn:
     12000xp, 6000xp: {"name": "PV isolation protection", "icon": "mdi:shield-check-outline", "category": "config", "register": "HR 21 & 0x1000"}
   FuncEn_SetToStandby:
@@ -928,7 +934,7 @@ switch:
   NPEConnectInner:
     12000xp, 6000xp: {"name": "Neutral-ground bond", "icon": "mdi:electric-switch-closed", "category": "config", "register": "HR 226 & 0x10"}
   OffGridMode:
-    18kpv: {"name": "Off-grid mode", "icon": "mdi:transmission-tower-off", "category": "config", "register": "HR 110 & 0x4000"}
+    18kpv, xr60: {"name": "Off-grid mode", "icon": "mdi:transmission-tower-off", "category": "config", "register": "HR 110 & 0x4000"}
   PVArcEn:
     inverters: {"name": "PV arc-fault protection", "icon": "mdi:flash-alert", "category": "config", "register": "HR 179 & 0x1000"}
   QuickChargeEnable:
