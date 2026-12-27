@@ -8,6 +8,11 @@
 # site shows them for each pack.  The 12000XP has a live capture with two packs too.  IR 5002-5007
 # are medium: they come from the battery's own firmware.  Nobody has checked any on a real battery
 # under load.
+#
+# All of them read 0 unless the battery protocol (HR 0 bits 10-14) is one that takes the packs' own
+# CAN frames: 1 and 6 on the 18kPV, 0, 1, 3 and 6 on the XR 60, 0, 1, 2, 6, 8, 10, 16, 17 and 19 on
+# the 12000XP and 6000XP.  The 18kPV also wants a battery that calls itself EG4-LL or HINAESS, and
+# the XR 60 a name that it knows.  Emulated only.
 
 esphome:
   devices:

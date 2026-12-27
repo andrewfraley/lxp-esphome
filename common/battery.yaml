@@ -118,6 +118,12 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#xr-60
     # note: Other ESPHome projects may have labeled this lux_battery_voltage or battery_voltage
+    # note: 18kPV, 12000XP and 6000XP: the last value stays when the battery stops answering; only
+    #       bit 0 of IR 62 and bits 0-1 of IR 95 tell, after 10 to 70 s. XR 60: it goes to 0.5 V
+    #       after 60 s, except with battery brands 0, 2 and 5
+    # note: XR 60: it reads 0.5 V more than the battery sends (emulated only, not corrected here)
+    # note: 12000XP and 6000XP with battery brand 23 on RS485: the value is wrong and changes with
+    #       each reply
     id: Vbat
     name: 'Battery voltage'
     icon: mdi:battery-high
@@ -139,6 +145,9 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#xr-60
     # note: Other ESPHome projects may have labeled this bat_soc, lux_battery_percent or battery_soc
+    # note: 18kPV, 12000XP and 6000XP: the last value stays when the battery stops answering; only
+    #       bit 0 of IR 62 and bits 0-1 of IR 95 tell, after 10 to 70 s. XR 60: SOC goes to 0 after
+    #       60 s instead, except with battery brands 0, 2 and 5
     id: SOC
     name: 'Battery SOC'
     register_type: read
@@ -411,6 +420,8 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#xr-60
     # note: Other ESPHome projects may have labeled this discharge_cutoff_voltage; one project also
     #       uses that ID for HR 100 (CutVoltForDischg)
+    # note: 18kPV: a constant 40.0 V with battery brands 2, 8, 14, 17 and 20 on CAN and with EG4's
+    #       protocol on RS485, unless an earlier battery left its value
     id: DischgCutVolt
     name: 'Battery discharge end voltage'
     icon: mdi:battery-arrow-down
@@ -464,6 +475,10 @@ sensor:
     # note: 18kPV: the LCD shows this register as Ibat only with a lithium battery on brand 0-29;
     #       otherwise the LCD computes Ibat itself, while IR 98 still serves the BMS value
     # note: 6000XP before ccaa-xx0Cxx serves 0.01 A (BatCurrent_BMS_tenths_since)
+    # note: Always 0 with battery brand 20 on the 18kPV and XR 60, and brands 7, 12, 14 and 23 on
+    #       the 12000XP and 6000XP. There, brands 9 and 20 show a discharge as about +650 A
+    # note: 18kPV with battery brands 2 and 8 on RS485: ten times what a 12000XP reads from the same
+    #       battery, for the two current maximums too. Which one is right isn't known
     id: BatCurrent_BMS
     name: 'Battery current'
     icon: mdi:current-dc
