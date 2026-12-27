@@ -61,7 +61,11 @@ The most user-friendly way to get started is using M5Stack ATOM and TAIL485 modu
 * [M5Stack TAIL485](https://docs.m5stack.com/en/atom/tail485)
   (DigiKey [2221-T002-ND](https://www.digikey.com/en/products/result?keywords=2221-T002-ND))
 
-Other boards work too: see [Other hardware](#other-hardware).
+The [LilyGo T-CAN485](https://github.com/Xinyuan-LilyGO/T-CAN485) works too.  It's a single board with
+RS485 built in: set `hardware: lilygo-t-can485` in `dongle.yaml`, and use its own 12V/GND and RS485 A/B
+terminals wherever the steps below mention the ATOM or TAIL485.  Its power input is rated for 5V to 12V.
+
+For any other board, see [Other hardware](#other-hardware).
 
 ### 2. Configure and flash
 
@@ -181,8 +185,12 @@ packages:
 
 ### Other hardware
 
-Add your own file to `hardware/`, providing the same `uart_modbus_inverter_1` id,
-and set `hardware` in `dongle.yaml` to its name.
+Set `hardware` in `dongle.yaml` to the name of a file in `hardware/`:
+
+* `m5stack-atom-tail485`: M5Stack ATOM Lite with a TAIL485 (the default)
+* `lilygo-t-can485`: LilyGo T-CAN485, tested on a 12000XP
+
+For another board, add your own file there, providing the same `uart_modbus_inverter_1` id.
 
 ### Other settings
 
