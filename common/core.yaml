@@ -26,8 +26,8 @@ substitutions:
   wifi_mode: network
   web_interface: true
   color_scheme: eg4
-  # Everything read or calculated from the input registers follows this, so a template entity
-  # built from them has to say update_interval: ${telemetry_interval} (MAPPING.md rule 10).
+  # Everything read or calculated from the input registers follows this.  A template entity built from them
+  # has no timer of its own: the last register it needs updates it (MAPPING.md rule 10).
   telemetry_interval: 60s
   sync_inverter_clock: true
   # One server, or a list of up to three.  These are ESPHome's own defaults.
@@ -74,6 +74,10 @@ substitutions:
   supports_gridboss_status: false
   supports_gridboss_smart_ports: false
 
+  # Experiments, which dongle.yaml turns on, never a model YAML.  Each is experimental_<name>, off by
+  # default, in a file of that name.
+  experimental_offgrid_simulation: false
+
 packages:
   # How it's reached: wifi_network.yaml or wifi_hotspot.yaml.
   wifi: !include wifi_${wifi_mode}.yaml
@@ -112,6 +116,7 @@ packages:
   gridboss_status: !include {file: gridboss_status.yaml, condition: "${supports_gridboss_status}"}
   gridboss_smart_ports: !include {file: gridboss_smart_ports.yaml, condition: "${supports_gridboss_smart_ports}"}
   webui: !include {file: webui.yaml, condition: "${web_interface}"}
+  experimental_offgrid_simulation: !include {file: experimental_offgrid_simulation.yaml, condition: "${experimental_offgrid_simulation}"}
 
 esphome:
   includes:
@@ -126,7 +131,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.15"
+    version: "1.17"
   on_boot:
     priority: -100
     then:
@@ -299,6 +304,7 @@ script:
             lambda: |-
               const bool read_only = strcasecmp("${settings_read_only}", "false") != 0;
               const bool sync_clock = strcasecmp("${sync_inverter_clock}", "true") == 0;
+              if (id(write_veto) && id(write_veto)(reg, word)) return false;
               return !read_only || (sync_clock && reg >= 12 && reg <= 14);
           then:
             - modbus_client.write_single_register:
@@ -336,7 +342,9 @@ script:
                 on_not_sent:
                   - lambda: 'ESP_LOGW("lxp", "HR %d write not sent", (request[1] << 8) | request[2]);'
           else:
-            - lambda: 'ESP_LOGW("lxp", "HR %d not written: settings are read-only", reg);'
+            - lambda: |-
+                const bool veto = id(write_veto) && id(write_veto)(reg, word);
+                ESP_LOGW("lxp", "HR %d not written: %s", reg, veto ? "a running test needs it as it is" : "settings are read-only");
             - script.execute: refused_refresh
   # Write several holding registers at once (function 16), for a block that the inverter takes only whole: the
   # 18kPV's weekly schedule, 8 registers a day.  settings_read_only refuses it as write_holding does; the
@@ -441,6 +449,9 @@ globals:
   # What write_holding_bits still has to write, by register: the mask and the bits.
   - id: bit_edits
     type: std::map<int, std::pair<uint16_t, uint16_t>>
+  # An experimental package can refuse a write here: true keeps write_holding from making it.
+  - id: write_veto
+    type: std::function<bool(int reg, int word)>
   # Retries used so far by write_holding and write_holding_bits.
   - id: write_retries
     type: int

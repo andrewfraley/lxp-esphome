@@ -1,0 +1,128 @@
+# Changelog
+
+What changed in each version of the firmware, newest first.  Your version is at the bottom of the web
+interface, in Home Assistant's device info and in the log.  Dates are when the version reached `main`, in UTC.
+
+⚠️ marks a change that you may have to act on, such as an entity that was removed or replaced.
+Versions like FAAB-20xx are the inverter's own firmware, shown in *Firmware version*.
+
+## 1.17 (2026-12-28)
+
+* ⚠️ *Battery SOC* and *Battery voltage* are unknown while the inverter reports that it lost the battery (W000), and until
+  the first reading after the dongle starts.  Before, they kept the last value or went to 0.  Check automations that use them.
+  [Details](DETAILS.md#when-the-battery-stops-answering), with the battery brands whose loss isn't reported.
+
+## 1.16 (2026-12-28)
+
+* Fixed: *Load power* and the other calculated sensors could show the previous poll's values, up to a whole
+  `telemetry_interval` late.  They now update when the last register they need arrives, and the battery packs'
+  entities at the end of their scan ([#28](https://github.com/jsharkey/lxp-esphome/issues/28)).
+
+## 1.15 (2026-12-28)
+
+* 18kPV: an experimental [off-grid simulation](DETAILS.md#off-grid-simulation), to test the rest of your system as if
+  the grid were down.  Off unless you set `experimental_offgrid_simulation: true`.  Not tried on a real inverter.
+* Support for the LilyGo T-CAN485 board, with `hardware: lilygo-t-can485`.  It reached `main` shortly before 1.15, so
+  some builds that say 1.14 have it too.
+
+## 1.14 (2026-12-28)
+
+* ⚠️ GridBOSS: removed *Smart load based on*.  Its register can't be read, so it showed a wrong value, and changing it
+  for one port could overwrite the other ports and the busbar protection.
+* 6000XP: fixed *Battery charge current maximum* and *Battery discharge current maximum*, which read ten times too high
+  on firmware 0A and 0B.
+* 18kPV: *Parallel system type* now shows *2 x 208 master* from FAAB-16xx, where it was blank.
+* 18kPV and XR 60: *AC charge start SOC* starts at 5 %.  XR 60: *Generator cool-down time* starts at 0.4 min.  The
+  inverter replaces lower values when it restarts.
+
+## 1.13 (2026-12-28)
+
+* 18kPV:
+  * *Weekly schedule*, from FAAB-21xx: AC charge, PV charge priority, forced discharge and peak-shaving for each day of
+    the week, edited a day at a time.
+  * *Grid meter brand*, *Meter port use*, and the rating and direction of a WattNode meter's CTs.
+  * *Over-frequency derating*, *AC charge sporadic*, *EPS overload retry countdown*, *Clear parallel fault* and
+    *Run trace (raw)*.
+* 18kPV and XR 60: *Import from grid power limit*, *Neutral detection*, *GridBOSS*, *Battery protocol (raw)* and
+  *AC couple power present*.
+* XR 60: *Grid nominal voltage* and *Inverter power factor*.
+* 12000XP: *AC couple power present*.
+* 12000XP and 6000XP: *Fault history*, *Warning history*, the latest entry of each, *EPS port power* and
+  *Load power grid side*.
+* 12000XP, 6000XP and 18kPV: *Battery packs in parallel*.  6000XP: also *Battery packs in parallel (no communication)*.
+* GridBOSS: *Busbar current rating*, *Grid nominal frequency*, *Smart load shedding order* and
+  *Reset all settings to default*.
+
+## 1.12 (2026-12-27)
+
+* 6000XP: *Fan 1 slope* and *Fan 2 slope*.
+
+## 1.11 (2026-12-27)
+
+* The ranges of settings follow your inverter, once it has been read: the battery current and power limits its power
+  rating, and on the 18kPV the grid voltage limits its grid type.  From FAAB-23xx the grid connect frequencies do too.
+* 6000XP: with the larger ratings, the battery and AC charge current limits and *Import from grid power limit* go
+  higher than before.
+
+## 1.10 (2026-12-27)
+
+* 12000XP and XR 60: start and end times for *Generator P1* and *P2*.
+* XR 60: *Quick charge* and *Quick charge time*.
+* 6000XP: *Battery discharge allowed* and *Battery requests charge*.
+* 18kPV and XR 60: *Quick charge time* starts at 1 minute, as the inverter refuses 0.
+
+## 1.09 (2026-12-27)
+
+* 12000XP, 18kPV and XR 60: *Battery charge allowed*, *Battery discharge allowed* and *Battery requests charge*.
+
+## 1.08 (2026-12-27)
+
+* ⚠️ 18kPV: the select *AC charge timing* replaces the switches *AC charge wait for start threshold* and *AC charge in
+  time windows from start threshold*.  For the first, on is now *Start threshold* and off is *Time windows*; for the
+  second, on is *Time windows and start threshold*, from FAAB-20xx.  Automations that use the switches need changing.
+  This reached `main` shortly before 1.08, so some builds that say 1.07 have it too.
+* 18kPV and XR 60: *Export PV only*.
+* 18kPV: *Soft start* and *Soft start rate*.
+* XR 60: *Off-grid mode*.
+
+## 1.07 (2026-12-27)
+
+* 18kPV, each only on inverter firmware that has it:
+  * Power, SOC and voltage limits of their own for windows P2 and P3 of AC charge, PV charge priority and forced
+    discharge.
+  * Time windows for the generator, off-grid mode and smart load.
+  * *Off-grid mode*, *Export to grid power limit maximum*, *Quick charge*, *Battery backup charge* and *AC charge in
+    time windows from start threshold*.
+  * *Smart load power* and the two battery discharge recovery margins.
+* 18kPV, 12000XP and 6000XP: *Quick charge time* and *Quick charge time left*.
+
+## 1.06 (2026-12-27)
+
+* Fixed: changing a setting that shares a register with others could undo a recent change made by the inverter, on its
+  screen or in EG4's app.  The register is now read first, and only that setting's bits change.
+
+## 1.05 (2026-12-27)
+
+* ⚠️ 18kPV: *Grid regulation profile* and *Grid nominal voltage* list only what your inverter takes.  *Regulation 1* to
+  *6* are gone, as they load limits for a 60 Hz grid on a 50 Hz inverter.  New England is new.
+* 18kPV: the CT ratios 4000:1 and 6000:1.
+* The dongle drops its connection to Home Assistant once if these lists change after it connected, so that Home
+  Assistant asks for them again.
+
+## 1.04 (2026-12-27)
+
+* Registers that move, or change unit or meaning, between inverter firmware versions are read the way your version has
+  them.  Where a version has something else there, the entity is unknown.  [DETAILS.md](DETAILS.md) lists what differs
+  for each model.
+* Writes that would do harm are refused: *System charge voltage limit* on the 12000XP before ceaa-07xx and on 6000XP
+  ccaa-xx10xx, and on the 18kPV grid standards whose number means another one on your firmware.
+* GridBOSS: battery SOC, battery voltage and PV power also show on IAAB-13 to IAAB-15, not only on IAAB-16.
+* Fixed: 18kPV *Over-current count* showed a wrong value until the firmware version was read.
+
+## 1.03 (2026-12-26)
+
+* 18kPV: fixed *Over-current count* on FAAB-26xx and newer, where it showed a battery temperature.
+
+## 1.02 (2026-12-23)
+
+* The first version with a number.  Earlier builds don't show one.

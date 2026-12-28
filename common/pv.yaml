@@ -159,6 +159,8 @@ sensor:
     device_class: power
     state_class: measurement
     accuracy_decimals: 0
+    on_value:
+      - component.update: Ppv_calc
   - platform: template
     # what: Ppv_calc = Ppv1 + Ppv2, + Ppv3 where supports_pv3 is true: the sum of the PV strings.
     #       The inverter serves no total PV power
@@ -175,7 +177,7 @@ sensor:
     device_class: power
     unit_of_measurement: "W"
     accuracy_decimals: 0
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       return id(Ppv1).state + id(Ppv2).state${" + id(Ppv3).state" if supports_pv3 else ""};
   - platform: modbus_controller
@@ -242,6 +244,8 @@ sensor:
     state_class: total_increasing
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+    on_value:
+      - component.update: Epv_day_calc
   - platform: template
     # what: Epv_day_calc = Epv1_day + Epv2_day, + Epv3_day where supports_pv3 is true: the sum of
     #       the PV string counters (MAPPING.md rule 21)
@@ -258,7 +262,7 @@ sensor:
     device_class: energy
     unit_of_measurement: "kWh"
     accuracy_decimals: 1
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       return id(Epv1_day).state + id(Epv2_day).state${" + id(Epv3_day).state" if supports_pv3 else ""};
   - platform: modbus_controller
@@ -325,6 +329,8 @@ sensor:
     state_class: total_increasing
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+    on_value:
+      - component.update: Epv_all_calc
   - platform: template
     # what: Epv_all_calc = Epv1_all + Epv2_all, + Epv3_all where supports_pv3 is true: the sum of
     #       the PV string counters (MAPPING.md rule 21)
@@ -340,7 +346,7 @@ sensor:
     device_class: energy
     unit_of_measurement: "kWh"
     accuracy_decimals: 1
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       return id(Epv1_all).state + id(Epv2_all).state${" + id(Epv3_all).state" if supports_pv3 else ""};
 

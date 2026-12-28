@@ -665,8 +665,12 @@ Neither do `datetime` entities (rule 14).
     actually kept, because the factory refuses some writes, and the telemetry
     shows the edit's effect right away.
     - A template `sensor` or `text_sensor` built from input registers has
-      `update_interval: ${telemetry_interval}`. Without it, ESPHome's own 60 s default
-      applies whatever the user chose.
+      `update_interval: never`, and the last of its registers to be read, the one with the
+      highest address, has an `on_value` that updates it (`component.update`). With a timer of its
+      own it can run before that pass's registers arrive, or partway through them, and show the
+      previous pass's value (issue #28). If the last register is in a file that a model
+      without the calculation also uses, the `on_value` goes next to the calculation, with `!extend`
+      (`load_calc.yaml`). The battery packs' entities are updated at the end of `scan_packs`.
 
 11. **Entity category follows the HMI/LCD overview page** (current). Published
     telemetry that the inverter's main overview (home) page shows gets no

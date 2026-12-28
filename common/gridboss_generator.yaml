@@ -139,6 +139,8 @@ sensor:
     device_class: power
     state_class: measurement
     accuracy_decimals: 0
+    on_value:
+      - component.update: Pgen_calc
   - platform: template
     # what: Power in from the generator, L1 + L2.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-voltages-powers.md#gridboss
@@ -146,7 +148,7 @@ sensor:
     id: Pgen_calc
     name: 'Generator power'
     icon: mdi:engine
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       return id(Pgen_L1).state + id(Pgen_L2).state;
     unit_of_measurement: 'W'

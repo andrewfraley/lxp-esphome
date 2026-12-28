@@ -1,0 +1,29 @@
+# Hardware: LilyGo T-CAN485 (plain ESP32, onboard RS485 transceiver).
+# RS485 terminal: A, GND, B.  The inverter port runs at 19200 8N1.
+
+esp32:
+  board: esp32dev
+  framework:
+    type: esp-idf
+    version: recommended
+
+# Board enable pins, all held HIGH from boot (inverted + off = HIGH).
+output:
+  - platform: gpio  # 5 V boost supply for the transceivers
+    id: boost_enable
+    pin: {number: GPIO16, inverted: true}
+  - platform: gpio  # automatic direction control
+    id: rs485_auto_direction
+    pin: {number: GPIO17, inverted: true}
+  - platform: gpio  # RS485 chip out of shutdown
+    id: rs485_enable
+    pin: {number: GPIO19, inverted: true}
+
+uart:
+  - id: uart_modbus_inverter_1
+    tx_pin: GPIO22
+    rx_pin: GPIO21
+    baud_rate: 19200
+    stop_bits: 1
+    parity: NONE
+    data_bits: 8

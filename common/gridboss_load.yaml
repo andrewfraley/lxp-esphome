@@ -123,6 +123,8 @@ sensor:
     device_class: power
     state_class: measurement
     accuracy_decimals: 0
+    on_value:
+      - component.update: Pups_calc
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: RMS current in L1 of the non-backup load port. Never negative: it doesn't show the
@@ -189,6 +191,8 @@ sensor:
     device_class: power
     state_class: measurement
     accuracy_decimals: 0
+    on_value:
+      - component.update: PloadNB_calc
   - platform: template
     # what: Power out to the backup load port, L1 + L2.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-voltages-powers.md#gridboss
@@ -196,7 +200,7 @@ sensor:
     id: Pups_calc
     name: 'Backup load power'
     icon: mdi:power-plug-battery
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       return id(Pups_L1).state + id(Pups_L2).state;
     unit_of_measurement: 'W'
@@ -211,7 +215,7 @@ sensor:
     id: PloadNB_calc
     name: 'Non-backup load power'
     icon: mdi:home-lightning-bolt
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       return id(Pload_L1).state + id(Pload_L2).state;
     unit_of_measurement: 'W'
