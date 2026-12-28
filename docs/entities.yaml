@@ -20,6 +20,10 @@ sensor:
     gridboss: {"name": "Battery voltage", "icon": "mdi:battery-high", "category": "diagnostic", "class": "voltage", "unit": "V", "decimals": 1, "register": "IR 581"}
   BatVoltSample_INV:
     inverters: {"name": "Battery voltage (inverter sample)", "icon": "mdi:battery-high", "category": "diagnostic", "class": "voltage", "unit": "V", "decimals": 1, "register": "IR 107"}
+  board_boot_time:
+    all: {"name": "Boot time", "icon": "mdi:clock-start", "category": "diagnostic", "class": "timestamp", "decimals": 0}
+  board_memory_free:
+    all: {"name": "Free memory", "icon": "mdi:memory", "category": "diagnostic", "unit": "%", "decimals": 1}
   ChargeVoltRef:
     inverters: {"name": "Battery charge voltage reference", "icon": "mdi:battery-arrow-up", "category": "diagnostic", "class": "voltage", "unit": "V", "decimals": 1, "register": "IR 83"}
   CycleCnt_BMS:

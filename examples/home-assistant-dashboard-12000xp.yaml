@@ -7,9 +7,14 @@
 # * The entity IDs are the ones Home Assistant makes when the device is called "12000XP".  If yours
 #   start differently, replace "12000xp_" throughout.
 # * Without panels, delete the last section, Solar (PV).
-# * Gauge limits are from EG4's 12000XP manual, version 1.2.3.  Load and grid run to 24 kW, the 100 A
-#   grid pass-through; yellow starts at 12 kW, the most the inverter supplies without solar.
-# * Backup Output (EPS) reads 0 while the grid is up.
+# * The L1 and L2 gauges and the On Battery card show only while the inverter powers the loads itself
+#   (EPS power above 0).  To always show them, delete their "visibility" lines.
+# * Gauge limits are from EG4's 12000XP manuals.  Load and grid run to 24 kW, the 100 A grid
+#   pass-through; yellow starts at 12 kW, the most the inverter supplies without solar.  L1 and L2 turn
+#   red at 6 kW, the most each leg supplies continuously.
+# * Fault and Warning History has about the last 10 of each: Home Assistant cuts longer text.  Its times
+#   are only as right as the inverter's clock.
+# * The Board card's Uptime and Free Memory need a firmware that has common/board.yaml.
 
 title: 12000XP
 type: sections
@@ -56,6 +61,40 @@ sections:
           columns: 6
           rows: 3
       - type: gauge
+        entity: sensor.12000xp_eps_l1_n_power
+        name: L1 on Battery
+        needle: true
+        min: 0
+        max: 7680
+        severity:
+          green: 0
+          yellow: 4800
+          red: 6000
+        grid_options:
+          columns: 6
+          rows: 3
+        visibility:
+          - condition: numeric_state
+            entity: sensor.12000xp_eps_power
+            above: 0
+      - type: gauge
+        entity: sensor.12000xp_eps_l2_n_power
+        name: L2 on Battery
+        needle: true
+        min: 0
+        max: 7680
+        severity:
+          green: 0
+          yellow: 4800
+          red: 6000
+        grid_options:
+          columns: 6
+          rows: 3
+        visibility:
+          - condition: numeric_state
+            entity: sensor.12000xp_eps_power
+            above: 0
+      - type: gauge
         entity: sensor.12000xp_battery_discharge_power
         max: 12800
         severity:
@@ -70,64 +109,94 @@ sections:
         min: 0
       - type: gauge
         entity: sensor.12000xp_battery_charge_power
-        max: 5120
+        max: 12800
         severity:
           green: 0
-          yellow: 3072
-          red: 4096
+          yellow: 7680
+          red: 10240
         name: Battery Charging
         needle: true
         grid_options:
           columns: 6
           rows: 3
-      - type: gauge
-        entity: sensor.12000xp_eps_power
-        max: 15000
-        severity:
-          green: 0
-          yellow: 9600
-          red: 12000
-        name: Backup Output (EPS)
-        needle: true
-        grid_options:
-          columns: 12
-          rows: 3
         min: 0
       - type: entities
+        title: Inverter
         entities:
-          - entity: sensor.12000xp_grid_frequency
-            name: Grid Frequency
-          - entity: sensor.12000xp_grid_voltage
-            name: Grid Voltage
-          - entity: sensor.12000xp_eps_frequency
-            name: EPS Frequency
-          - entity: sensor.12000xp_eps_voltage
-            name: EPS Voltage
+          - entity: sensor.12000xp_operating_mode
+            name: Status
+          - entity: sensor.12000xp_temperature_t1
+            name: Radiator 1 Temperature
+          - entity: sensor.12000xp_temperature_t2
+            name: Radiator 2 Temperature
+        state_color: true
+      - type: entities
+        title: Alerts
+        entities:
           - entity: sensor.12000xp_fault_codes
             name: Fault Code
             secondary_info: none
           - entity: sensor.12000xp_warning_codes
             name: Warning Code
-          - entity: sensor.12000xp_operating_mode
-            name: Status
-        title: Inverter Status
+          - entity: sensor.12000xp_fault_history_latest
+            name: Latest Fault
+          - entity: sensor.12000xp_warning_history_latest
+            name: Latest Warning
+      - type: markdown
+        title: Fault and Warning History
+        content: |-
+          **Faults**
+
+          {% set history = states('sensor.12000xp_fault_history') %}
+          {% if history in ['unknown', 'unavailable'] %}
+          Not available
+          {% elif history == 'None' %}
+          No faults recorded
+          {% else %}
+          | Code | Started |
+          |:--|:--|
+          {% for entry in history.split(',') if entry.strip().startswith('E') -%}
+          {% set p = entry.strip().split(' ', 1) -%}
+          | {{ p[0] }} | {{ p[1] | default('') }} |
+          {% endfor %}
+          {% if '…' in history %}Older faults are left out.{% endif %}
+          {% endif %}
+
+          **Warnings**
+
+          {% set history = states('sensor.12000xp_warning_history') %}
+          {% if history in ['unknown', 'unavailable'] %}
+          Not available
+          {% elif history == 'None' %}
+          No warnings recorded
+          {% else %}
+          | Code | Started |
+          |:--|:--|
+          {% for entry in history.split(',') if entry.strip().startswith('W') -%}
+          {% set p = entry.strip().split(' ', 1) -%}
+          | {{ p[0] }} | {{ p[1] | default('') }} |
+          {% endfor %}
+          {% if '…' in history %}Older warnings are left out.{% endif %}
+          {% endif %}
+
+          Times are from the inverter's own clock.
   - type: grid
     cards:
       - type: heading
-        heading: Battery and Inverter
+        heading: Battery
         heading_style: title
         icon: mdi:battery
       - type: entities
+        title: Battery Status
         entities:
-          - entity: sensor.12000xp_battery_charged_energy_today
-            name: Battery Charge (Today)
-          - entity: sensor.12000xp_battery_discharged_energy_today
-            name: Battery Discharge (Today)
-          - entity: sensor.12000xp_battery_charged_energy_lifetime
-            name: Battery Charge (All time)
-          - entity: sensor.12000xp_battery_discharged_energy_lifetime
-            name: Battery Discharge (All time)
-        title: Battery
+          - entity: binary_sensor.12000xp_battery_charge_allowed
+            name: Charging Allowed
+          - entity: binary_sensor.12000xp_battery_discharge_allowed
+            name: Discharging Allowed
+          - entity: binary_sensor.12000xp_battery_requests_charge
+            name: Battery Requests Charge
+          - entity: sensor.12000xp_quick_charge_time_left
+            name: Quick Charge Time Left
       - type: entities
         title: Battery Details
         entities:
@@ -144,27 +213,24 @@ sections:
           - entity: sensor.12000xp_rectifier_power
             name: AC Charge Power
       - type: entities
-        title: Battery Status
         entities:
-          - entity: binary_sensor.12000xp_battery_charge_allowed
-            name: Charging Allowed
-          - entity: binary_sensor.12000xp_battery_discharge_allowed
-            name: Discharging Allowed
-          - entity: binary_sensor.12000xp_battery_requests_charge
-            name: Battery Requests Charge
-          - entity: sensor.12000xp_quick_charge_time_left
-            name: Quick Charge Time Left
-      - type: entities
-        entities:
-          - entity: sensor.12000xp_temperature_t1
-            name: Radiator 1 Temperature
-          - entity: sensor.12000xp_temperature_t2
-            name: Radiator 2 Temperature
-        state_color: true
-        title: Inverter Temps
+          - entity: sensor.12000xp_battery_charged_energy_today
+            name: Battery Charge (Today)
+          - entity: sensor.12000xp_battery_discharged_energy_today
+            name: Battery Discharge (Today)
+          - entity: sensor.12000xp_battery_charged_energy_lifetime
+            name: Battery Charge (All time)
+          - entity: sensor.12000xp_battery_discharged_energy_lifetime
+            name: Battery Discharge (All time)
+        title: Battery
       - type: entities
         title: Board
         entities:
+          - entity: sensor.12000xp_boot_time
+            name: Uptime
+            time_format: total
+          - entity: sensor.12000xp_free_memory
+            name: Free Memory
           - entity: sensor.12000xp_wi_fi_signal
             name: Wi-Fi Signal
   - type: grid
@@ -174,6 +240,23 @@ sections:
         heading_style: title
         icon: mdi:transmission-tower
       - type: entities
+        title: On Battery
+        entities:
+          - entity: sensor.12000xp_eps_power
+            name: EPS Power
+          - entity: sensor.12000xp_eps_l1_n_power
+            name: L1 Power
+          - entity: sensor.12000xp_eps_l2_n_power
+            name: L2 Power
+          - entity: sensor.12000xp_eps_frequency
+            name: EPS Frequency
+          - entity: sensor.12000xp_eps_voltage
+            name: EPS Voltage
+        visibility:
+          - condition: numeric_state
+            entity: sensor.12000xp_eps_power
+            above: 0
+      - type: entities
         title: Load
         entities:
           - entity: sensor.12000xp_load_power
@@ -182,6 +265,10 @@ sections:
             name: Load Energy (Today)
           - entity: sensor.12000xp_load_energy_lifetime
             name: Load Energy (All time)
+          - entity: sensor.12000xp_eps_energy_today
+            name: EPS Energy (Today)
+          - entity: sensor.12000xp_eps_energy_lifetime
+            name: EPS Energy (All time)
       - type: entities
         title: Smart Load
         entities:
@@ -192,6 +279,10 @@ sections:
       - type: entities
         title: Grid
         entities:
+          - entity: sensor.12000xp_grid_frequency
+            name: Grid Frequency
+          - entity: sensor.12000xp_grid_voltage
+            name: Grid Voltage
           - entity: sensor.12000xp_ac_input_source
             name: AC Input Source
           - entity: sensor.12000xp_grid_l1_n_voltage
@@ -202,19 +293,6 @@ sections:
             name: Imported (Today)
           - entity: sensor.12000xp_import_from_grid_energy_lifetime
             name: Imported (All time)
-      - type: entities
-        title: Backup Output (EPS)
-        entities:
-          - entity: sensor.12000xp_eps_power
-            name: EPS Power
-          - entity: sensor.12000xp_eps_l1_n_power
-            name: L1 Power
-          - entity: sensor.12000xp_eps_l2_n_power
-            name: L2 Power
-          - entity: sensor.12000xp_eps_energy_today
-            name: EPS Energy (Today)
-          - entity: sensor.12000xp_eps_energy_lifetime
-            name: EPS Energy (All time)
   - type: grid
     cards:
       - type: heading

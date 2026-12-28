@@ -708,6 +708,8 @@ lxp_webui:
             - 'Serial number'
             - 'Firmware version'
             - 'Wi-Fi signal'
+            - 'Boot time'
+            - 'Free memory'
         - title: Setup
           names:
             - 'Standby'

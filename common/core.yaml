@@ -77,6 +77,8 @@ substitutions:
 packages:
   # How it's reached: wifi_network.yaml or wifi_hotspot.yaml.
   wifi: !include wifi_${wifi_mode}.yaml
+  # The board's own figures.
+  board: !include board.yaml
   inverter_core: !include {file: inverter_core.yaml, condition: "${supports_inverter_core}"}
   status: !include {file: status.yaml, condition: "${supports_status}"}
   diagnostics: !include {file: diagnostics.yaml, condition: "${supports_diagnostics}"}
@@ -126,7 +128,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.14"
+    version: "1.14-custom.1"
   on_boot:
     priority: -100
     then:
