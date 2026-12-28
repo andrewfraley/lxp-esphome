@@ -120,8 +120,10 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#xr-60
     # note: Other ESPHome projects may have labeled this lux_battery_voltage or battery_voltage
-    # note: 18kPV, 12000XP and 6000XP: the last value stays when the battery stops answering; only
-    #       bit 0 of IR 62 and bits 0-1 of IR 95 tell, after 10 to 70 s. XR 60: it goes to 0.5 V
+    # note: 12000XP and 6000XP in parallel with Battery shared on: 0 when the battery stops answering
+    #       and no other unit sends one
+    # note: 18kPV, 12000XP and 6000XP otherwise: the last value stays when the battery stops answering;
+    #       only bit 0 of IR 62 and bits 0-1 of IR 95 tell, after 10 to 70 s. XR 60: it goes to 0.5 V
     #       after 60 s, except with battery brands 0, 2 and 5
     # note: XR 60: it reads 0.5 V more than the battery sends (emulated only, not corrected here)
     # note: 12000XP and 6000XP with battery brand 23 on RS485: the value is wrong and changes with
@@ -147,8 +149,10 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#xr-60
     # note: Other ESPHome projects may have labeled this bat_soc, lux_battery_percent or battery_soc
-    # note: 18kPV, 12000XP and 6000XP: the last value stays when the battery stops answering; only
-    #       bit 0 of IR 62 and bits 0-1 of IR 95 tell, after 10 to 70 s. XR 60: SOC goes to 0 after
+    # note: 12000XP and 6000XP in parallel with Battery shared on: 0 when the battery stops answering
+    #       and no other unit sends one
+    # note: 18kPV, 12000XP and 6000XP otherwise: the last value stays when the battery stops answering;
+    #       only bit 0 of IR 62 and bits 0-1 of IR 95 tell, after 10 to 70 s. XR 60: SOC goes to 0 after
     #       60 s instead, except with battery brands 0, 2 and 5
     id: SOC
     name: 'Battery SOC'
