@@ -14,7 +14,7 @@
 #   red at 6 kW, the most each leg supplies continuously.
 # * Fault and Warning History has about the last 10 of each: Home Assistant cuts longer text.  Its times
 #   are only as right as the inverter's clock.
-# * The Board card's Version, Uptime and Free Memory need firmware 1.17 or later.
+# * The Board card's Version, Uptime and Free Memory need a firmware that has common/board.yaml.
 
 title: 12000XP
 type: sections

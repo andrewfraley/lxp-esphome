@@ -497,21 +497,6 @@ function link(name, target, current) {
   return element;
 }
 
-// ESPHome sends a time as the seconds since 1970.  From here on, reading this entity's state gives the date and time.
-const timed = new WeakSet();
-function showTime(entity) {
-  if (timed.has(entity)) return false;
-  timed.add(entity);
-  let state = entity.state;
-  Object.defineProperty(entity, "state", {
-    configurable: true,
-    enumerable: true,
-    get: () => /^\d{9,}$/.test(state) ? new Date(state * 1000).toLocaleString() : state,
-    set: value => { state = value; },
-  });
-  return true;
-}
-
 function drawTabs(app) {
   const main = app.shadowRoot.querySelector("main");
   const list = main.querySelector("esp-entity-table");
@@ -530,7 +515,6 @@ function drawTabs(app) {
   topics.replaceChildren(...[...names, ALL].map(name => link(name, name, name === current)));
 
   for (const entity of list.entities) {
-    if (entity.domain === "sensor" && entity.name === "Boot time" && showTime(entity)) list.requestUpdate();
     if (entity.has_action && locked(entity)) {
       entity.has_action = false; // shown as a value, not as a field
       list.requestUpdate();

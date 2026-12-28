@@ -2,20 +2,11 @@
 # The Wi-Fi signal is in wifi_network.yaml.  Every model publishes these, the same way.
 
 sensor:
-  - platform: uptime
-    # The time it started, which Home Assistant can show as an uptime.  Unlike a count of seconds, it changes
-    # only after a restart, so it doesn't fill the history.  Unknown until the board has the time.
-    type: timestamp
-    id: board_boot_time
-    name: "Boot time"
-    icon: mdi:clock-start
-    time_id: sntp_time
-    entity_category: diagnostic
   - platform: template
     # Of the internal memory that programs can use for data.
     id: board_memory_free
     name: "Free memory"
-    icon: mdi:memory
+    icon: mdi:percent
     unit_of_measurement: '%'
     state_class: measurement
     accuracy_decimals: 1
@@ -34,3 +25,21 @@ text_sensor:
     update_interval: 60s
     entity_category: diagnostic
     lambda: 'return {ESPHOME_PROJECT_VERSION};'
+  - platform: template
+    # The time it started, which Home Assistant can show as an uptime.  A text sensor, because a sensor's value
+    # is a 32-bit float, which rounds today's times to the nearest 128 seconds.  Unknown until the board has the
+    # time.  After that it changes only when the clock turns out to be off, so it doesn't fill the history.
+    id: board_boot_time
+    name: "Boot time"
+    icon: mdi:timer-outline
+    device_class: timestamp
+    update_interval: 10s
+    entity_category: diagnostic
+    lambda: |-
+      static time_t published = 0;
+      if (!id(sntp_time).now().is_valid()) return {};
+      // Not millis(), which starts again at 0 after 49 days.
+      const time_t started = id(sntp_time).timestamp_now() - esp_timer_get_time() / 1000000;
+      if (std::abs(started - published) <= 10) return {};
+      published = started;
+      return ESPTime::from_epoch_utc(started).strftime("%Y-%m-%dT%H:%M:%S+00:00");
