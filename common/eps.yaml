@@ -21,6 +21,8 @@ substitutions:
   FuncEn_EPSEn_internal: true
   FuncEn_SWSeamlesslyEn_internal: true
   NPEConnectInner_internal: true
+  EpsRetryCountdown_internal: true
+
 
 sensor:
   - platform: modbus_controller
@@ -403,6 +405,28 @@ sensor:
     state_class: total_increasing
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: Seconds until the inverter tries again after an overload of the backup (EPS) output. The
+    #       name is ours. **18kPV:** The LCD shows it on the alarm page while W028 is active. From App
+    #       0x18; 0 before.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/off-grid-output.md#18kpv
+    # note: Published on the 18kPV. Internal on the XR 60, where it is rated low; the 12000XP and
+    #       6000XP don't serve it
+    # note: 18kPV: 0 before FAAB-18xx, which is also its value with no overload
+    id: EpsRetryCountdown
+    name: 'EPS overload retry countdown'
+    internal: ${EpsRetryCountdown_internal}
+    icon: mdi:timer-sand
+    entity_category: diagnostic
+    register_type: read
+    address: 175
+    value_type: U_WORD
+    unit_of_measurement: 's'
+    device_class: duration
+    state_class: measurement
+    accuracy_decimals: 0
+
 
 select:
   - platform: modbus_controller

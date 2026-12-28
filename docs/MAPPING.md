@@ -728,6 +728,10 @@ Neither do `datetime` entities (rule 14).
       writable `number`, `select` and `switch` has a `write_lambda` that calls it, publishes
       the new value and returns `{}`. Without one, ESPHome writes the register itself.
       `tools/check_writes.py` checks this.
+      A block that the inverter takes only whole and with function 16 (the 18kPV's weekly
+      schedule, a day at a time, and its meter CTs, HR 248-251) goes through `write_holding_multi`,
+      which refuses the same way. Its entities are templates, as their reads need handling of
+      their own.
     - **The range is the most conservative of the manual's and the firmware's** (owner decision
       2026-12): the higher minimum and the lower maximum. Each `min` and `max` says what both are,
       on its own line, wherever the number is written (the model YAML, or in place):

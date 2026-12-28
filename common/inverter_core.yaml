@@ -12,6 +12,8 @@
 substitutions:
   FunctionEn1_b7_internal: true
   FunctionEn1_b14_internal: true
+  GridBossEnable_internal: true
+
 
 text_sensor:
   - platform: template
@@ -204,6 +206,36 @@ switch:
       id(hr110_internal).publish_state(word);
       item->publish_state(x);
       return {};
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: Says that EG4's smart port box is connected, by the name EG4's apps give it. **18kPV:**
+    #       EG4 Connect calls it GridBOSS Enable.  From App 0x1E it only stays on with DSP firmware
+    #       0x1D or later, on a single or master unit. It tells the DSP (0x1E and up) that a GridBOSS
+    #       is there. Also a switch on the inverter's own screen (Advanced, page 2, Grid Boss). **XR
+    #       60:** EG4 Connect calls it GridBOSS Enable. What it switches isn't traced.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#18kpv
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#xr-60
+    # note: Published on the 18kPV and XR 60. Internal on the 12000XP and 6000XP, where HR 226 bit 10
+    #       means something else
+    # note: Turn it on only with a GridBOSS wired to the inverter
+    # note: ⚠️ 18kPV: a 0 written to bit 10 comes back on while the DSP reports a GridBOSS
+    id: GridBossEnable
+    name: 'GridBOSS'
+    internal: ${GridBossEnable_internal}
+    icon: mdi:home-switch-outline
+    entity_category: config
+    register_type: holding
+    address: 226
+    bitmask: 0x0400
+    write_lambda: |-
+      // HR 226 packs other settings: write_holding_bits changes only these bits.
+      if (std::isnan(id(hr226_internal).state)) { ESP_LOGW("lxp", "HR 226 not read yet"); return {}; }
+      uint16_t word = ((uint16_t) id(hr226_internal).state & ~0x0400) | ((((uint16_t) (x ? 1 : 0)) << 10) & 0x0400);
+      id(write_holding_bits).execute(item->write_address(), 0x0400, word);
+      id(hr226_internal).publish_state(word);
+      item->publish_state(x);
+      return {};
+
 
 button:
   - platform: template

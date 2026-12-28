@@ -62,6 +62,8 @@ substitutions:
   supports_grid: true
   supports_eps: true
   supports_load_calc: true
+  supports_load_split: true
+  supports_event_history: true
   supports_parallel: true
   supports_inverter: true
   supports_bus_negative: true
@@ -69,6 +71,7 @@ substitutions:
   # Not: diagnostics, forced_discharge, grid_protection, load, peak_shaving, pv_charge_priority.
 
   # Battery (../common/battery.yaml).
+  BatParallelNum_internal: false
   BatStatus_INV_internal: false
   SOH_since: 0x07  # always 0 before ceaa-07xx
 
@@ -172,6 +175,7 @@ substitutions:
   ACChgEndVolt_max: 59  # manual says 59, firmware enforces 59
 
   # AC couple (../common/ac_couple.yaml).
+  ACCoupleFlow_internal: false
   ACInputType_b2_internal: false
   Eaccouple_day_internal: false
   Eaccouple_all_internal: false

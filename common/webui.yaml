@@ -100,6 +100,7 @@ lxp_webui:
             - 'Status pre \(raw\)'
             - 'Sub status \(raw\)'
             - 'Run trace and next status \(raw\)'
+            - 'Run trace \(raw\)'
             - 'Fault codes \(raw\)'
             - 'Warning codes \(raw\)'
             - 'Exit reason 1 \(raw\)'
@@ -107,6 +108,12 @@ lxp_webui:
             - 'No discharge or charge reason \(raw\)'
             - 'Battery discharge or charge limit reason \(raw\)'
             - 'Inverter or rectifier limit reason \(raw\)'
+        - title: History
+          names:
+            - 'Fault history latest'
+            - 'Fault history'
+            - 'Warning history latest'
+            - 'Warning history'
     - sorting_group_id: topic_pv
       sections:
         - title: Now
@@ -162,6 +169,8 @@ lxp_webui:
             - 'Battery SOH'
             - 'Battery cycle count'
             - 'Battery capacity'
+            - 'Battery packs in parallel'
+            - 'Battery packs in parallel \(no communication\)'
             - 'Battery cell voltage maximum'
             - 'Battery cell voltage minimum'
             - 'Battery cell temperature maximum'
@@ -252,6 +261,7 @@ lxp_webui:
         - title: Setup
           names:
             - 'Import from grid power limit'
+            - 'Neutral detection'
             - 'AC input range'
             - 'Run without grid'
             - 'Off-grid mode'
@@ -269,6 +279,15 @@ lxp_webui:
             - 'CT direction reversed'
             - 'CT power offset'
             - 'CT connected'
+            - 'Grid meter brand'
+            - 'Meter port use'
+            - 'Grid meter CT read'
+            - 'Grid meter CT phase A rating'
+            - 'Grid meter CT phase B rating'
+            - 'Grid meter CT phase C rating'
+            - 'Grid meter CT phase A reverse'
+            - 'Grid meter CT phase B reverse'
+            - 'Grid meter CT phase C reverse'
         - title: Details
           names:
             - 'Grid on-off count'
@@ -324,6 +343,7 @@ lxp_webui:
             - 'Inverter active power limit'
             - 'Inverter reactive power mode'
             - 'Inverter power factor setpoint'
+            - 'Over-frequency derating'
             - 'Inverter reactive power setpoint'
     - sorting_group_id: topic_load
       sections:
@@ -352,6 +372,8 @@ lxp_webui:
           names:
             - 'Load power'
             - 'Load power without EPS'
+            - 'Load power grid side'
+            - 'EPS port power'
             - 'Load energy today'
             - 'Load energy lifetime'
         - title: EPS
@@ -359,6 +381,7 @@ lxp_webui:
             - 'EPS power'
             - 'EPS apparent power'
             - 'EPS power factor'
+            - 'EPS overload retry countdown'
             - 'EPS voltage'
             - 'EPS frequency'
             - 'EPS energy today'
@@ -458,6 +481,7 @@ lxp_webui:
             - 'AC charge P3 end SOC'
             - 'AC charge P3 start voltage'
             - 'AC charge P3 end voltage'
+            - 'AC charge sporadic'
         - title: Quick charge
           names:
             - 'Quick charge'
@@ -491,6 +515,14 @@ lxp_webui:
             - 'AC first P2 end'
             - 'AC first P3 start'
             - 'AC first P3 end'
+        - title: Weekly schedule
+          names:
+            - 'Weekly schedule'
+            - 'Weekly schedule day'
+            - 'Weekly AC charge.*'
+            - 'Weekly PV charge priority.*'
+            - 'Weekly forced discharge.*'
+            - 'Weekly peak-shaving.*'
     - sorting_group_id: topic_discharge
       sections:
         - title: Limits
@@ -542,6 +574,7 @@ lxp_webui:
         - title: AC couple
           names:
             - 'AC couple active'
+            - 'AC couple power present'
             - 'AC couple power'
             - 'AC couple energy today'
             - 'AC couple energy lifetime'
@@ -572,6 +605,7 @@ lxp_webui:
       names:
         - 'Generator and AC couple thresholds'
         - 'Smart load thresholds'
+        - 'Smart load shedding order'
         - '\[port\] Mode'
         - '\[port\] Mode differs from dongle\.yaml'
         - '\[port\] Power'
@@ -623,6 +657,7 @@ lxp_webui:
           names:
             - 'Parallel system type'
             - 'Parallel composed phase'
+            - 'Clear parallel fault'
         - title: Details
           names:
             - 'Parallel role \(raw\)'
@@ -634,6 +669,7 @@ lxp_webui:
           names:
             - 'Inverter power'
             - 'Rectifier power'
+            - 'Inverter power factor'
         - title: Energy
           names:
             - 'Inverter energy today'
@@ -679,6 +715,9 @@ lxp_webui:
             - 'Buzzer'
             - 'Green function'
             - 'Neutral-ground bond'
+            - 'GridBOSS'
+            - 'Busbar current rating'
+            - 'Grid nominal frequency'
         - title: Actions
           names:
             - 'Force sync time'

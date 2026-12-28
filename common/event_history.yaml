@@ -1,0 +1,87 @@
+# The fault and warning history: the last 20 of each, newest first (IR 400-519, 1000-1119). Folded in by
+# core.yaml on the models that set supports_event_history: true, the 12000XP and 6000XP; the 18kPV and
+# XR 60 don't serve it.
+#
+# Each list is 120 registers, read in one go into an internal text sensor, which writes the published texts.
+# Home Assistant takes at most 255 characters, so a long list is cut at the last whole entry and ends in
+# "…"; *… history latest* always has the newest entry whole.
+
+text_sensor:
+  # what: Internal reader of IR 400-519, the 20 fault entries of 6 registers each (FaultHistTime1-3,
+  #       FaultHistCode, two spare words): when the fault started, packed as HR 12-14, and its bit
+  #       number in FaultCode (IR 60/61). Entry 0 is the newest; an empty entry has zero time words.
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md#6000xp
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    id: ir400_internal
+    name: 'IR 400 internal'
+    internal: true
+    register_type: read
+    address: 400
+    response_size: 240
+    raw_encode: NONE
+    lambda: |-
+      lxp_event_history(data, 'E', id(FaultHist_human), id(FaultHistLatest_human));
+      return {};
+  # what: Internal reader of IR 1000-1119, the 20 warning entries, laid out as the faults (WarnHistTime1-3,
+  #       WarnHistCode); the code is the bit number in WarningCode (IR 62/63).
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md#6000xp
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    id: ir1000_internal
+    name: 'IR 1000 internal'
+    internal: true
+    register_type: read
+    address: 1000
+    response_size: 240
+    raw_encode: NONE
+    lambda: |-
+      lxp_event_history(data, 'W', id(WarnHist_human), id(WarnHistLatest_human));
+      return {};
+  - platform: template
+    # what: The last 20 faults, newest first: each its code (E plus the bit number in IR 60/61) and when
+    #       it started, from IR 400-519. Each entry records when a fault started, never when it ended.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md#6000xp
+    # note: Analysis fields FaultHistTime1, FaultHistTime2, FaultHistTime3 and FaultHistCode, for each
+    #       of the 20 entries. *None* while the list is empty
+    # note: 12000XP: the screen's Notice > Record, pages 1-4. 6000XP: setting 22, as `E nn`
+    id: FaultHist_human
+    name: 'Fault history'
+    icon: mdi:alert-octagon
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    # what: The newest fault in the history (IR 400-403): its code and when it started.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md#6000xp
+    # note: Changes when a new fault starts, so an automation can follow it
+    id: FaultHistLatest_human
+    name: 'Fault history latest'
+    icon: mdi:alert-octagon
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    # what: The last 20 warnings, newest first: each its code (W plus the bit number in IR 62/63) and
+    #       when it started, from IR 1000-1119.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md#6000xp
+    # note: Analysis fields WarnHistTime1, WarnHistTime2, WarnHistTime3 and WarnHistCode, for each of
+    #       the 20 entries. *None* while the list is empty
+    # note: 12000XP: the screen's Notice > Record, pages 5-8. 6000XP: setting 22, as `A nn`
+    id: WarnHist_human
+    name: 'Warning history'
+    icon: mdi:alert
+    entity_category: diagnostic
+    update_interval: never
+  - platform: template
+    # what: The newest warning in the history (IR 1000-1003): its code and when it started.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/event-history.md#6000xp
+    id: WarnHistLatest_human
+    name: 'Warning history latest'
+    icon: mdi:alert
+    entity_category: diagnostic
+    update_interval: never

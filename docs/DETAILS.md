@@ -355,6 +355,8 @@ only the `gridboss_*` groups, as its registers mean other things.
 | `eps` | All | The backup output, its nominal voltage and frequency, and *PV off-grid without battery* |
 | `load` | 18kPV | Load power and energy, as the inverter gives them |
 | `load_calc` | 12000XP, 6000XP, XR 60 | Load power and energy, calculated |
+| `load_split` | 12000XP, 6000XP | *EPS port power* and *Load power grid side*, as the inverter splits the load |
+| `event_history` | 12000XP, 6000XP | *Fault history* and *Warning history*: the last 20 of each, with date and time (below) |
 | `parallel` | All but the XR 60 | This unit's phase and role, and how many there are.  The parallel settings are in each `_only.yaml` |
 | `gridboss_grid` | GridBOSS | The grid port's readings and energy |
 | `gridboss_load` | GridBOSS | The backup and non-backup load ports' readings and energy |
@@ -372,6 +374,11 @@ Some of them need a word more:
   18kPV, *AC charge based on* chooses SOC or voltage for generator charging too.
 * `ac_couple`: *AC couple active* (IR 77 bit 2) means enabled and engaged, on the 12000XP and 6000XP.
   It's hidden on the 18kPV, where it only repeats the *AC couple* switch.
+* `event_history` reads IR 400-519 and 1000-1119 every 5 minutes. Each entry is shown as
+  `E005 2026-12-20 12:30:17`, newest first as the inverter keeps them, cut at 250 bytes with `, …`.
+* The 18kPV has two blocks of settings that need handling of their own, both said at the top of their
+  files: the weekly schedule (`18kpv/18kpv_weekly.yaml`), edited one day at a time with *Weekly schedule
+  day*, and the WattNode meter's CTs (`18kpv/18kpv_meter_ct.yaml`), read only by *Grid meter CT read*.
 * `gridboss_smart_ports` includes `common/gridboss_smart_port.yaml` once per port, and
   `gridboss_smart_load.yaml` or `gridboss_ac_couple.yaml` by what `dongle.yaml` says the port is used for.
 * `smart_load`: *Smart load active* (IR 77 bit 4) means the port is switched on, whether or not

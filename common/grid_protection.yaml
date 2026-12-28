@@ -1140,6 +1140,7 @@ select:
     #       no option: the Monitor Center calls it 220/127 V
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, which don't serve it (they
     #       read 0)
+    # note: ⚠️ 18kPV: Any write here replaces the grid protection limits and restarts the inverter
     id: GridType
     name: 'Grid nominal voltage'
     icon: mdi:transmission-tower
@@ -1189,6 +1190,7 @@ select:
     # note: Left out: 26-31 (Regulation 1-6), which load limits for a 60 Hz grid on a 50 Hz inverter. On
     #       FAAB-27xx and later 26 and 27 load CGC's and VDE 0126's limits, but the Monitor Center calls
     #       them Poland and Spain. 10 on US hardware from FAAB-1Fxx, a 50 Hz standard with no sure name
+    # note: ⚠️ 18kPV: Any write here replaces the grid protection limits and restarts the inverter
     id: GridRegulation
     name: 'Grid regulation profile'
     icon: mdi:transmission-tower
@@ -1273,5 +1275,29 @@ select:
       'Dynamic volt-var curve': 7
     write_lambda: |-
       id(write_holding).execute(item->write_address(), value);
+      item->publish_state(x);
+      return {};
+
+switch:
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: Lowers the power at high grid frequency, by the Modbus PDF. **18kPV:** Off, power isn't
+    #       lowered at high frequency (HR 115, 124, 136).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#18kpv
+    # note: 18kPV only, the one model that loads this file. Its limits (HR 115, 124, 136) are rated
+    #       medium, so they aren't published
+    id: FuncEn_OVFLoadDerateEn
+    name: 'Over-frequency derating'
+    icon: mdi:sine-wave
+    entity_category: config
+    register_type: holding
+    address: 21
+    bitmask: 0x0002
+    write_lambda: |-
+      // HR 21 packs other settings: write_holding_bits changes only these bits.
+      if (std::isnan(id(hr021_internal).state)) { ESP_LOGW("lxp", "HR 21 not read yet"); return {}; }
+      uint16_t word = ((uint16_t) id(hr021_internal).state & ~0x0002) | ((((uint16_t) (x ? 1 : 0)) << 1) & 0x0002);
+      id(write_holding_bits).execute(item->write_address(), 0x0002, word);
+      id(hr021_internal).publish_state(word);
       item->publish_state(x);
       return {};

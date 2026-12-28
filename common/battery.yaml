@@ -20,6 +20,8 @@ substitutions:
   CycleCnt_BMS_since: 0
   # The first one with IR 98 in 0.1 A.  It is 0.01 A before.
   BatCurrent_BMS_tenths_since: 0
+  BatParallelNum_internal: true
+
 
 text_sensor:
   - platform: modbus_controller
@@ -597,6 +599,25 @@ sensor:
     state_class: measurement
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: How many packs the BMS reports in parallel. **12000XP:** From the battery's CAN frame 0x359.
+    #       **18kPV:** From the battery's CAN frame 0x359. 0 with brand codes 5, 14, 17, 20 and 21.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#18kpv
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/bms.md#6000xp
+    # note: Published on the 12000XP, 18kPV and 6000XP. Internal on the XR 60, where it is rated medium
+    id: BatParallelNum
+    name: 'Battery packs in parallel'
+    internal: ${BatParallelNum_internal}
+    icon: mdi:battery-plus
+    entity_category: diagnostic
+    register_type: read
+    address: 96
+    value_type: U_WORD
+    state_class: measurement
+    accuracy_decimals: 0
+
 
 binary_sensor:
   - platform: modbus_controller

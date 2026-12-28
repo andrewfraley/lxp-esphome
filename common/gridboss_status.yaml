@@ -260,3 +260,21 @@ sensor:
   - {platform: modbus_controller, modbus_controller_id: inverter_1, id: ir581_internal, name: 'IR 581 internal', internal: true, register_type: read, address: 581, value_type: U_WORD, accuracy_decimals: 0}
   - {platform: modbus_controller, modbus_controller_id: inverter_1, id: ir582_internal, name: 'IR 582 internal', internal: true, register_type: read, address: 582, value_type: U_WORD, accuracy_decimals: 0}
   - {platform: modbus_controller, modbus_controller_id: inverter_1, id: ir583_internal, name: 'IR 583 internal', internal: true, register_type: read, address: 583, value_type: U_WORD, accuracy_decimals: 0}
+
+button:
+  - platform: template
+    # what: Puts all settings back to their defaults. Write 1 to run it. It is a command, not a stored
+    #       bit.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/commands.md#gridboss
+    # note: A command, not a setting: writes HR 11 = 0x0002 (bit 1 only, so no other reset bit is set)
+    # note: ⚠️ It sets every smart port to unused, which switches them all off, and puts the busbar
+    #       rating and every port's settings back to their defaults. Set the ports up again afterwards
+    #       (HR 20 isn't written from here: use EG4's app)
+    id: ResetSetting_AlltoDefault
+    name: "Reset all settings to default"
+    icon: mdi:restore-alert
+    entity_category: config
+    internal: ${settings_read_only}
+    on_press:
+      - lambda: |-
+          id(write_holding).execute(11, 0x0002);

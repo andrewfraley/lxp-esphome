@@ -48,6 +48,35 @@ number:
       id(hr000_internal).publish_state(word);
       item->publish_state(x);
       return {};
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: The number of battery cells in parallel. **6000XP:** Setting 03 shows it as BAT PAR after
+    #       the capacity, only for lithium types 30 and 31 (no battery communication). The inverter
+    #       multiplies the capacity by it when it counts the state of charge itself.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#6000xp
+    # note: Only used with Battery protocol 30 or 31, a lithium battery without communication
+    # note: Not *Battery packs in parallel* (IR 96), which is what the battery itself reports
+    id: BatCellParaNum
+    name: 'Battery packs in parallel (no communication)'
+    icon: mdi:battery-plus
+    entity_category: config
+    register_type: holding
+    address: 133
+    bitmask: 0xFF00
+    value_type: U_WORD
+    mode: box
+    min_value: 1  # manual silent, firmware enforces 1
+    max_value: 10  # manual silent, firmware enforces 10
+    step: 1
+    write_lambda: |-
+      // HR 133 packs other settings: write_holding_bits changes only these bits.
+      if (std::isnan(id(hr133_internal).state)) { ESP_LOGW("lxp", "HR 133 not read yet"); return {}; }
+      uint16_t word = ((uint16_t) id(hr133_internal).state & ~0xFF00) | ((((uint16_t) (x)) << 8) & 0xFF00);
+      id(write_holding_bits).execute(item->write_address(), 0xFF00, word);
+      id(hr133_internal).publish_state(word);
+      item->publish_state(x);
+      return {};
+
 
 select:
   - platform: modbus_controller
@@ -171,3 +200,9 @@ switch:
       id(hr179_internal).publish_state(word);
       item->publish_state(x);
       return {};
+
+sensor:
+  # what: Internal copy of the whole HR 133 word, for read-modify-write of BatCellParaNum (high
+  #       byte); the low byte is BatCellSerialNum, rated medium here.
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#6000xp
+  - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr133_internal, name: 'HR 133 internal', internal: true, register_type: holding, address: 133, value_type: U_WORD, accuracy_decimals: 0}
