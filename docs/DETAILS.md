@@ -292,6 +292,60 @@ From running the factory firmware in emulation, not from real units.  The full a
   *AC couple* and *Smart load* switches no longer decide.  The 12000XP doesn't work with a GridBOSS, and most likely the
   6000XP doesn't either.
 
+## Off-grid simulation
+
+⚠️ **Experimental, for the 18kPV only, and nobody has tried it on a real unit yet.**  It makes the inverter leave a good
+grid, so you can test the rest of your system as if the grid were down.  Its own 240/120 V, 60 Hz output isn't changed.
+What we know comes from running the factory firmware in emulation
+([lxp-firmware](https://github.com/jsharkey/lxp-firmware/blob/main/docs/79-simulating-a-grid-outage.md)).  Try it with a
+small load first.
+
+It's off unless you set `experimental_offgrid_simulation: true` in `dongle.yaml` and flash.  That adds the switch
+*Experimental off-grid simulation*, and the Home Assistant action `experimental_offgrid_simulation_keepalive`.
+
+**What it does.**  The inverter accepts a grid between *Grid trip under-frequency 1 (LF1)* and *Grid trip over-frequency 1 (HF1)*.
+The switch sets HF1 0.01 Hz below LF1, so no grid fits, and puts the old HF1 back at the end.  Nothing else is changed.
+
+* **It isn't immediate.**  The inverter leaves the grid after *Grid trip over-frequency 1 time (HF1)*, and comes back after
+  *Grid reconnect delay*.  Both are often 5 minutes.
+* **Call the keepalive every minute.**  Without one for 10 minutes the test ends by itself.  A keepalive never starts a test.
+* **The switch shows whether a test is on**, also while it waits for the inverter to leave the grid.  It's off as soon as the end has
+  begun.  The rest is in the log.
+* **If the dongle reboots**, it carries on: with a keepalive within 10 minutes the test goes on, otherwise it ends.
+  After three reboots without a keepalive it ends at once.  HF1's old value is kept in flash until it is back.
+* **While it runs, LF1, HF1 and HF2 can't be changed** from Home Assistant or the web page.  If HF1 is changed on the inverter's
+  screen or in EG4's app, the test ends and leaves that value alone.
+* **It doesn't start** with `settings_read_only`, or if LF1 isn't between 50.02 and 59.99 Hz or HF1 isn't above 60 Hz,
+  as with *Micro-grid* on.
+
+**Before you use it:**
+
+* ⚠️ **Your loads lose power when the battery reaches its off-grid cut-off**, though the grid is good.  There is no check
+  of the battery.  If Home Assistant goes down with them, the test ends after 10 minutes.  If it has its own power and keeps sending,
+  they stay off until you end the test.
+* *EPS output* has to be on, or the loads lose power at once.
+* **Switch the test off, and wait until HF1 is back, before you flash without this option or with `settings_read_only: true`.**
+  Otherwise nothing restores HF1.  The same if the dongle breaks during a test: set HF1 back on the inverter's screen.  So write
+  it down first.  HF1 below LF1 always means a test wasn't undone.
+* It hasn't been looked at for units in parallel, with a GridBOSS, or with AC-coupled solar.
+
+An automation for the keepalive, for a device named `18kpv`:
+
+```yaml
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+conditions:
+  - condition: state
+    entity_id: switch.18kpv_experimental_off_grid_simulation
+    state: "on"
+actions:
+  - action: esphome.18kpv_experimental_offgrid_simulation_keepalive
+```
+
+This keeps the test going until you switch it off.  Add a condition of your own to end it sooner, such as the battery's
+SOC or a timer.
+
 ## Read-only settings
 
 With `settings_read_only: true` in `dongle.yaml`, the only registers ever written are the
@@ -380,6 +434,10 @@ only the `gridboss_*` groups, as its registers mean other things.
 | `gridboss_generator` | GridBOSS | The generator port's readings and energy, and its settings |
 | `gridboss_status` | GridBOSS | Faults and warnings, and the battery and PV figures it gets from the inverter |
 | `gridboss_smart_ports` | GridBOSS | The four smart ports (below) |
+
+Experiments aren't groups: `dongle.yaml` turns them on, never a model.  Each is an option
+`experimental_<name>: false`, a file `common/experimental_<name>.yaml`, and the same prefix on its IDs and actions.  The one so far is
+`experimental_offgrid_simulation` ([above](#off-grid-simulation)); its logic is in `common/offgrid_simulation.h`.
 
 Some of them need a word more:
 

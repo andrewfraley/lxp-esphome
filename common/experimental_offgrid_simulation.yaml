@@ -1,0 +1,81 @@
+# EXPERIMENTAL, 18kPV only, and off unless dongle.yaml sets experimental_offgrid_simulation: true.  Makes the inverter
+# leave a good grid, to test everything as if the grid were down.  docs/DETAILS.md (Off-grid simulation) says
+# how to use it, and offgrid_simulation.h how it works and what keeps it safe.
+#
+# Nobody has tried it on a real unit yet: the evidence is from running the factory firmware in emulation
+# (lxp-firmware/docs/79-simulating-a-grid-outage.md).
+
+esphome:
+  includes:
+    - ${webui_common_dir}/offgrid_simulation.h
+
+api:
+  actions:
+    # Home Assistant has to call this at least every 10 minutes, or the test ends.
+    - action: experimental_offgrid_simulation_keepalive
+      then:
+        - lambda: 'lxp::offgrid_simulation.keepalive(millis());'
+
+switch:
+  - platform: template
+    # what: Starts and ends the test. On from the moment it is asked for, though the inverter only
+    #       leaves the grid after its HF1 trip time (HR 45), often 5 minutes. Off when the test ends by itself.
+    #  via: lxp-firmware/docs/79-simulating-a-grid-outage.md
+    id: experimental_offgrid_simulation_switch
+    name: 'Experimental off-grid simulation'
+    icon: mdi:transmission-tower-off
+    entity_category: config
+    # Never from a saved state: the test itself decides what happens after a reboot.
+    restore_mode: DISABLED
+    lambda: 'return lxp::offgrid_simulation.is_on();'
+    turn_on_action:
+      - lambda: |-
+          if (strcasecmp("${settings_read_only}", "false") != 0) {
+            ESP_LOGW("offgrid_sim", "Not started: settings are read-only");
+            return;
+          }
+          lxp::offgrid_simulation.start(millis());
+    turn_off_action:
+      - lambda: 'lxp::offgrid_simulation.stop(millis());'
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          static_assert(lxp::Model::${range_model} == lxp::Model::M18KPV,
+                        "experimental_offgrid_simulation is for the 18kPV only: set it to false in dongle.yaml");
+          using Sim = lxp::OffgridSimulation;
+          auto &sim = lxp::offgrid_simulation;
+          if (!sim.is_ready()) {
+            // Changing this key would lose a running test's record.
+            static ESPPreferenceObject flash = global_preferences->make_preference<Sim::Record>(fnv1_hash("offgrid_simulation_v1"), true);
+            sim.read = [] { id(experimental_offgrid_simulation_read).execute(); };
+            sim.write = [](uint16_t word) { id(write_holding).execute(43, word); };
+            // sync() too: save() alone can wait a minute before it's in flash.
+            sim.save = [](const Sim::Record &record) { return flash.save(&record) && flash.sync(); };
+            sim.log = [](bool warning, const char *text) {
+              if (warning) ESP_LOGW("offgrid_sim", "%s", text);
+              else ESP_LOGI("offgrid_sim", "%s", text);
+            };
+            id(write_veto) = [](int reg, int word) { return lxp::offgrid_simulation.blocks(reg, word); };
+            Sim::Record record{};
+            if (!flash.load(&record)) record = {};
+            sim.setup(record, millis());
+          }
+          sim.tick(millis());
+
+script:
+  # LF1 and HF1 together, straight from the inverter: the entities' values can be 5 minutes old.  No reply is no
+  # harm, as it is asked again.
+  - id: experimental_offgrid_simulation_read
+    then:
+      - modbus_client.send:
+          modbus_id: modbus_inverter_1
+          address: ${modbus_address}
+          pdu: !lambda |-
+            return modbus::helpers::create_read_pdu(modbus::FunctionCode::READ_HOLDING_REGISTERS, 42, 2);
+          on_response:
+            - lambda: |-
+                if (response.size() < 6) return;
+                lxp::offgrid_simulation
+                    .on_read((response[2] << 8) | response[3], (response[4] << 8) | response[5], millis());
