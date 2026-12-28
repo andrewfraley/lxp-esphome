@@ -64,6 +64,8 @@ cross-checked it against the manual, the protocol PDF and the Monitor Center.  [
 
 * Before ceaa-07xx, *System charge voltage limit* (HR 228) **isn't written**: that firmware would store a limit
   of a few volts, and a lithium battery would stop charging.
+* From ceaa-07xx, the inverter takes battery charge and discharge currents up to 180 A with a rating of 7.5 kW and 230 A
+  with 10 kW, and the ranges here follow that.  Otherwise, and in parallel, they go to 250 A.
 * Before ceaa-07xx, *Battery SOH* is unknown, the smart load entities read 0, and *Generator cool-down time* and
   the two recovery margins can't be set.
 * *Import from grid power limit* and the two recovery margins do nothing before inverter firmware ceaa-xx09.
@@ -138,10 +140,15 @@ section, where its 18kPV rating is.  The rules above apply, plus:
     from FAAB-1Fxx, and *VDE 0126* isn't from FAAB-27xx, as the inverter no longer has them at that number.
 * *CT ratio* also has 4000:1 and 6000:1 from inverter firmware FAAB-xx1F.  We found those in the firmware, and
   nobody has tried them.
-* **These lists settle a few seconds after the dongle starts**, once it has read the inverter.  Home Assistant only
+* The grid connect and trip voltages offer only the side of the nominal voltage that your inverter takes: with 240/120 V,
+  the low limits go up to 239.9 V and the high ones start at 240.1 V.  With 208/120 V that is 207.9 and 208.1 V, and
+  on other than US units always 229.9 and 230.1 V.  From FAAB-23xx, the connect frequencies follow 50 or 60 Hz in the same way.
+* The power limits of AC charge, PV charge priority and forced discharge go up to the inverter's rated power, and
+  before FAAB-1Exx the battery current limits follow the rating too.
+* **These lists and ranges settle a few seconds after the dongle starts**, once it has read the inverter.  Home Assistant only
   asks for them when it connects, so if it was faster, the dongle drops the connection once and everything is
   unavailable for a moment.  A web page that was open needs a reload.  Until the inverter answers, the full list
-  shows and nothing in it can be chosen.
+  shows and nothing in it can be chosen, and the ranges are the widest of any inverter.
 * From FAAB-18xx on, setting the EPS and grid frequency reloads the grid frequency limits and times.
 * From FAAB-20xx on, charging and discharging by voltage or SOC are tied: changing one changes the other.
 * `E028` up to inverter firmware FAAB-xx25 and `W015` from FAAB-xx26 are the same thing: the units of a parallel
@@ -184,7 +191,8 @@ section, where its 6000XP rating is.  The rules above apply, plus:
 * *Generator L1-N voltage* / *Generator L2-N voltage* (IR 195/196) are the LCD's Gen1/Gen2 pages.
 * *Battery protocol (raw)* is a number: none of the brand values is proven on the 6000XP.
 * Write ranges are the narrower of what the 6000XP manual says and what the factory accepts (e.g. charge
-  current 0-110 A, *Import from grid power limit* to 8.0 kW, *AC charge start voltage* to 52 V).
+  current 0-110 A, or to 125 A with the larger ratings, *Import from grid power limit* to 8.0 or 9.0 kW, *AC charge
+  start voltage* to 52 V).
 * There is no *Grid connect delay* or *Grid reconnect delay* (HR 23/24, user override, also not on the
   12000XP): this firmware saves them but its DSP ignores them.
 * **Older firmware:** on ccaa-xx10xx, *System charge voltage limit* (HR 228) **isn't written**: that firmware
@@ -192,6 +200,14 @@ section, where its 6000XP rating is.  The rules above apply, plus:
   ccaa-xx12xx, and the leg voltages of grid and generator before ccaa-xx0Cxx.  The smart load and AC couple powers
   read 0 before inverter firmware 0E.  *Import from grid power limit* and the two recovery margins do nothing before
   inverter firmware 12.
+* ⚠️ **On ccaa-xx0Axx to -xx0Dxx, changing *Battery type*, *Battery protocol (raw)* or *Battery capacity preset
+  (lead-acid)* resets other battery settings to their defaults**, even if you pick the value it already has.
+  They share one register (HR 0), and the firmware does this on any write to it: *Battery absorb voltage
+  (lead-acid)*, *Battery charge current limit*, *Battery discharge current limit*, *Battery discharge on-grid
+  end SOC*, *AC charge current limit* and *Generator charge current limit*; on 0A and 0B also *Battery capacity
+  (lead-acid)*, and on 0D *System charge SOC limit* and *System charge voltage limit*. Note your settings first,
+  and set them again afterwards. ccaa-xx10xx and newer don't do this. Found by running the firmware in
+  emulation, not on a real inverter.
 * HR 11 always reads 0 on the 6000XP, but its commands work in emulation, so *Reset all settings to default*
   and *Restart inverter* are there. Neither has been tried on a real 6000XP.
 
@@ -219,8 +235,6 @@ It is close to the 18kPV, and most entities are the same.  What to know:
 * **The battery packs** are published as on every model (MAPPING.md rule 3a).
 * ***Quick charge*** starts a charge from the grid for 60 minutes.  *Quick charge time* can be changed only while it is
   on, counts down, and can't be set to 0: turn *Quick charge* off instead.  The 18kPV works the same way.
-* **Parallel system type** offers *2 x 208 master* as 4.  We don't know if the inverter then reads back 4,
-  or 0 as the 18kPV does.  A 0 shows nothing.
 
 ## EG4 GridBOSS
 
@@ -258,6 +272,25 @@ It isn't an inverter, and shares only the device itself with the other models.  
   frequency; the busbar rating; and *Reset all settings to default*, which would switch off the smart ports.
 * **Web interface:** the Overview tab has a card for the grid, the two loads, the generator and each smart
   port in use, and one for what the inverter says about the battery and PV.
+
+## Units in parallel, and with a GridBOSS
+
+From running the factory firmware in emulation, not from real units.  The full answers, for each model, are in
+[lxp-firmware](https://github.com/jsharkey/lxp-firmware/blob/main/docs/wiring/ARM-UART5-dongle/generated/protocol.md).
+
+* **A setting changed on one unit is copied to the others**, slave or master, and the last change wins.  The other
+  dongles show it at their next read of the settings.  On the 18kPV and XR 60 most settings take a while to
+  arrive, and *Parallel system type* and the grid protection limits aren't copied.  On the 12000XP and 6000XP most are
+  copied only while *Battery shared* is on.
+* **Grid power on the 18kPV and XR 60 is an average**: every unit shows the mean of the CT readings of all units on
+  its phase.  With one CT per phase, the dongles add up to the true value.
+* **Battery values can be another unit's.**  On the 18kPV and XR 60 a slave with *Battery shared* on shows the
+  master's voltage and SOC, even if it has a battery of its own.  On the 12000XP and 6000XP that happens only to a unit
+  with no battery communication of its own.
+* **To notice a lost unit** on the 18kPV, watch *Parallel inverter count*.  The SOC of the lost master stays for a while.
+* **With a GridBOSS**, the 18kPV and XR 60 take grid power and *Generator power* from it, as this unit's share.  The unit's own
+  *AC couple* and *Smart load* switches no longer decide.  The 12000XP doesn't work with a GridBOSS, and most likely the
+  6000XP doesn't either.
 
 ## Read-only settings
 
@@ -339,6 +372,8 @@ only the `gridboss_*` groups, as its registers mean other things.
 | `eps` | All | The backup output, its nominal voltage and frequency, and *PV off-grid without battery* |
 | `load` | 18kPV | Load power and energy, as the inverter gives them |
 | `load_calc` | 12000XP, 6000XP, XR 60 | Load power and energy, calculated |
+| `load_split` | 12000XP, 6000XP | *EPS port power* and *Load power grid side*, as the inverter splits the load |
+| `event_history` | 12000XP, 6000XP | *Fault history* and *Warning history*: the last 20 of each, with date and time (below) |
 | `parallel` | All but the XR 60 | This unit's phase and role, and how many there are.  The parallel settings are in each `_only.yaml` |
 | `gridboss_grid` | GridBOSS | The grid port's readings and energy |
 | `gridboss_load` | GridBOSS | The backup and non-backup load ports' readings and energy |
@@ -356,6 +391,11 @@ Some of them need a word more:
   18kPV, *AC charge based on* chooses SOC or voltage for generator charging too.
 * `ac_couple`: *AC couple active* (IR 77 bit 2) means enabled and engaged, on the 12000XP and 6000XP.
   It's hidden on the 18kPV, where it only repeats the *AC couple* switch.
+* `event_history` reads IR 400-519 and 1000-1119 every 5 minutes. Each entry is shown as
+  `E005 2026-12-20 12:30:17`, newest first as the inverter keeps them, cut at 250 bytes with `, …`.
+* The 18kPV has two blocks of settings that need handling of their own, both said at the top of their
+  files: the weekly schedule (`18kpv/18kpv_weekly.yaml`), edited one day at a time with *Weekly schedule
+  day*, and the WattNode meter's CTs (`18kpv/18kpv_meter_ct.yaml`), read only by *Grid meter CT read*.
 * `gridboss_smart_ports` includes `common/gridboss_smart_port.yaml` once per port, and
   `gridboss_smart_load.yaml` or `gridboss_ac_couple.yaml` by what `dongle.yaml` says the port is used for.
 * `smart_load`: *Smart load active* (IR 77 bit 4) means the port is switched on, whether or not

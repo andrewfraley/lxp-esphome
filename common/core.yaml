@@ -61,6 +61,8 @@ substitutions:
   supports_eps: false
   supports_load: false
   supports_load_calc: false
+  supports_load_split: false
+  supports_event_history: false
   supports_parallel: false
   supports_inverter: false
   supports_bus_negative: false
@@ -98,6 +100,8 @@ packages:
   eps: !include {file: eps.yaml, condition: "${supports_eps}"}
   load: !include {file: load.yaml, condition: "${supports_load}"}
   load_calc: !include {file: load_calc.yaml, condition: "${supports_load_calc}"}
+  load_split: !include {file: load_split.yaml, condition: "${supports_load_split}"}
+  event_history: !include {file: event_history.yaml, condition: "${supports_event_history}"}
   parallel: !include {file: parallel.yaml, condition: "${supports_parallel}"}
   inverter: !include {file: inverter.yaml, condition: "${supports_inverter}"}
   bus_negative: !include {file: bus_negative.yaml, condition: "${supports_bus_negative}"}
@@ -111,7 +115,9 @@ packages:
 
 esphome:
   includes:
+    - ${webui_common_dir}/number_range.h
     - ${webui_common_dir}/select_list.h
+    - ${webui_common_dir}/event_history.h
   # OTA encryption: {} taking the api key needs a recent ESPHome.
   min_version: 2026.12.0
   name: ${name}
@@ -120,7 +126,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.10"
+    version: "1.14"
   on_boot:
     priority: -100
     then:
@@ -267,8 +273,8 @@ script:
           if (std::isnan(id(hr009_internal).state)) ESP_LOGW("lxp", "HR %d not written: HR 9 not read yet", reg);
           else ESP_LOGW("lxp", "HR %d not written: this inverter firmware doesn't have it", reg);
       - script.execute: refused_refresh
-  # A select's options have changed (select_list.h).  Home Assistant asks for them only when it connects, so
-  # drop the connection: it's back within seconds.  The delay is for several selects in one read.
+  # A select's options (select_list.h) or a number's range (number_range.h) has changed.  Home Assistant asks for them
+  # only when it connects, so drop the connection: it's back within seconds.  The delay is for several in one read.
   - id: relist
     mode: restart
     then:
@@ -320,6 +326,51 @@ script:
                                (request[1] << 8) | request[2], (int) exception_code);
                 on_no_response: !lambda |-
                   // Up to 4 retries, the modbus_controller default.
+                  if (id(write_retries) < 4) {
+                    id(write_retries)++;
+                    return true;
+                  }
+                  id(write_retries) = 0;
+                  ESP_LOGW("lxp", "HR %d write got no reply", (request[1] << 8) | request[2]);
+                  return false;
+                on_not_sent:
+                  - lambda: 'ESP_LOGW("lxp", "HR %d write not sent", (request[1] << 8) | request[2]);'
+          else:
+            - lambda: 'ESP_LOGW("lxp", "HR %d not written: settings are read-only", reg);'
+            - script.execute: refused_refresh
+  # Write several holding registers at once (function 16), for a block that the inverter takes only whole: the
+  # 18kPV's weekly schedule, 8 registers a day.  settings_read_only refuses it as write_holding does; the
+  # clock is never written this way.
+  - id: write_holding_multi
+    parameters:
+      reg: int
+      words: int[]
+    then:
+      - if:
+          condition:
+            lambda: 'return strcasecmp("${settings_read_only}", "false") == 0;'
+          then:
+            - modbus_client.write_multiple_registers:
+                modbus_id: modbus_inverter_1
+                address: ${modbus_address}
+                start_address: !lambda 'return reg;'
+                values: !lambda |-
+                  std::vector<uint16_t> out;
+                  for (int w : words) out.push_back((uint16_t) w);
+                  return out;
+                on_sent:
+                  - lambda: |-
+                      ESP_LOGI("lxp", "HR %d-%d write sent", (request[1] << 8) | request[2],
+                               ((request[1] << 8) | request[2]) + ((request[3] << 8) | request[4]) - 1);
+                  - script.execute: full_refresh
+                on_response:
+                  - lambda: 'id(write_retries) = 0;'
+                on_error:
+                  - lambda: |-
+                      id(write_retries) = 0;
+                      ESP_LOGW("lxp", "HR %d write refused by the inverter: exception %d",
+                               (request[1] << 8) | request[2], (int) exception_code);
+                on_no_response: !lambda |-
                   if (id(write_retries) < 4) {
                     id(write_retries)++;
                     return true;

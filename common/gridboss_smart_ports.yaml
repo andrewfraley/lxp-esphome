@@ -19,6 +19,9 @@ substitutions:
   smart_port_2: unused
   smart_port_3: unused
   smart_port_4: unused
+  # The first communication firmware (HR 9 high byte) with HR 321 in whole A rather than 0.1 A.
+  BusbarRating_kw_since: 0x14
+
 
 packages:
   port_1: !include {file: gridboss_smart_port.yaml, vars: {n: 1, mode: "${smart_port_1}"}}
@@ -44,9 +47,6 @@ sensor:
   # what: Internal copy of the whole register, which has every port's switches, for read-modify-write.
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
   - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr229_internal, name: 'HR 229 internal', internal: true, register_type: holding, address: 229, value_type: U_WORD, accuracy_decimals: 0}
-  # what: Internal copy of the whole register, which has every port's basis, for read-modify-write.
-  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
-  - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr2101_internal, name: 'HR 2101 internal', internal: true, register_type: holding, address: 2101, value_type: U_WORD, accuracy_decimals: 0}
 
 select:
   - platform: modbus_controller
@@ -104,5 +104,102 @@ select:
       uint16_t word = ((uint16_t) id(hr179_internal).state & ~0x0400) | ((((uint16_t) (value)) << 10) & 0x0400);
       id(write_holding_bits).execute(item->write_address(), 0x0400, word);
       id(hr179_internal).publish_state(word);
+      item->publish_state(x);
+      return {};
+  - platform: template
+    # what: Four bits per port, port 1 lowest. Bits 0-1 are the rank: 0 highest priority, 1 high, 2
+    #       low, 3 lowest, and the lowest priority is shed first. Bit 2 marks a port to shed only after
+    #       the unmarked ones. The default is 0x3210. The ranks must all differ. Needs App 0x14.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
+    # note: Analysis field ShedPriority (HR 2103). Each option is the order the smart load ports are
+    #       switched off in, first to last: the default 0x3210 is *4, 3, 2, 1*. Bit 2 (shed last) is
+    #       left clear: only the firmware proves it
+    # note: ⚠️ Only written, never read: in standard Modbus a read of HR 2101-2107 returns what the last
+    #       reply left behind. So this shows what was last set from here (kept across restarts), or the
+    #       default; a change made in EG4's app doesn't show
+    # note: Only from IAAB-14: older versions acknowledge the write and drop it, so it is refused there
+    # note: The shedding limit, HR 2104, is rated medium, so it isn't published. Its default, 80.0 kW,
+    #       keeps shedding off in practice
+    id: ShedPriority
+    name: 'Smart load shedding order'
+    icon: mdi:sort-numeric-descending
+    entity_category: config
+    optimistic: false
+    restore_value: true
+    initial_option: '4, 3, 2, 1'
+    options:
+      - '1, 2, 3, 4'
+      - '1, 2, 4, 3'
+      - '1, 3, 2, 4'
+      - '1, 3, 4, 2'
+      - '1, 4, 2, 3'
+      - '1, 4, 3, 2'
+      - '2, 1, 3, 4'
+      - '2, 1, 4, 3'
+      - '2, 3, 1, 4'
+      - '2, 3, 4, 1'
+      - '2, 4, 1, 3'
+      - '2, 4, 3, 1'
+      - '3, 1, 2, 4'
+      - '3, 1, 4, 2'
+      - '3, 2, 1, 4'
+      - '3, 2, 4, 1'
+      - '3, 4, 1, 2'
+      - '3, 4, 2, 1'
+      - '4, 1, 2, 3'
+      - '4, 1, 3, 2'
+      - '4, 2, 1, 3'
+      - '4, 2, 3, 1'
+      - '4, 3, 1, 2'
+      - '4, 3, 2, 1'
+    set_action:
+      - lambda: |-
+          if (std::isnan(id(hr009_internal).state) || ((int) id(hr009_internal).state >> 8) < 0x14) {
+            id(refuse_too_old).execute(2103);
+            return;
+          }
+          // The ports in the order they are shed: the first one gets rank 3 (lowest), the last rank 0.
+          uint16_t word = 0;
+          for (int i = 0; i < 4; i++) {
+            const int port = x[i * 3] - '0';
+            word |= (3 - i) << (4 * (port - 1));
+          }
+          id(write_holding).execute(2103, word);
+          id(ShedPriority).publish_state(x);
+
+number:
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: The busbar's rated current. The protection acts when the measured current goes over 80 % of
+    #       it. On App 0x11 and 0x13 the unit is 0.1 A, not A. 0x14 still has the default 8000, so its
+    #       protection never trips.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
+    # note: ⚠️ It decides when the GridBOSS trips for an overloaded busbar: set it to the panel's busbar
+    #       rating. Its enable, HR 2101 bit 0, is rated medium and isn't published; before IAAB-14 the
+    #       protection is always on
+    # note: Shown in A on every version: 0.1 A is converted before IAAB-14, which takes at most 800 A
+    # note: Also at HR 2099 (BusbarRating_alias), the same word
+    id: BusbarRating
+    name: 'Busbar current rating'
+    icon: mdi:current-ac
+    entity_category: config
+    register_type: holding
+    address: 321
+    value_type: U_WORD
+    unit_of_measurement: 'A'
+    device_class: current
+    mode: box
+    min_value: 50  # manual silent, firmware enforces 50
+    max_value: 5000  # manual silent, firmware enforces 5000
+    step: 1
+    lambda: |-
+      // x is the register itself: 0.1 A before IAAB-14, whole A from it.
+      if (std::isnan(id(hr009_internal).state)) return NAN;
+      const int firmware = (int) id(hr009_internal).state >> 8;
+      return x / (firmware < ${BusbarRating_kw_since} ? 10.0f : 1.0f);
+    write_lambda: |-
+      if (std::isnan(id(hr009_internal).state)) { ESP_LOGW("lxp", "HR 9 not read yet"); return {}; }
+      const int firmware = (int) id(hr009_internal).state >> 8;
+      id(write_holding).execute(item->write_address(), lroundf(x * (firmware < ${BusbarRating_kw_since} ? 10 : 1)));
       item->publish_state(x);
       return {};

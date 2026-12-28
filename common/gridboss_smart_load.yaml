@@ -95,9 +95,6 @@ sensor:
   # what: Internal copy of the whole register, for read-modify-write of its two halves.
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
   - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: 'hr${257 + n}_internal', name: 'HR ${257 + n} internal', internal: true, register_type: holding, address: '${257 + n}', value_type: U_WORD, accuracy_decimals: 0}
-  # what: Repeats hr2101_internal for this port, to update the entity that is made from it.
-  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
-  - {platform: copy, source_id: hr2101_internal, id: 'hr2101_${n}_internal', name: 'HR 2101 port ${n} internal', internal: true, on_value: {component.update: 'SmartLoadBasis_${n}'}}
   # what: Internal copy of the whole register, as the source of a time.
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
   - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: 'hr${264 + 6 * n}_internal', name: 'HR ${264 + 6 * n} internal', internal: true, register_type: holding, address: '${264 + 6 * n}', value_type: U_WORD, accuracy_decimals: 0, on_value: {component.update: 'SmartLoadT1Start_${n}'}}
@@ -179,41 +176,6 @@ switch:
       id(hr229_internal).publish_state(word);
       item->publish_state(x);
       return {};
-
-select:
-  - platform: template
-    # what: What the smart load goes by: its time windows, the SOC or voltage thresholds, or both.
-    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
-    # note: Analysis fields SmartLoadBySOCVolt (HR 2101 bits 1-4) and SmartLoadByTimeAndSOCVolt
-    #       (bits 5-8), one bit a port in each
-    # note: With *Time*, the port is on through the window while there is grid, and only above the
-    #       end threshold without. With *Time and SOC or voltage*, the start threshold isn't used
-    # note: Both bits set is not a choice in the manual, and shows nothing
-    id: SmartLoadBasis_${n}
-    device_id: smart_port_${n}
-    name: 'Smart load based on'
-    icon: mdi:power-socket
-    entity_category: config
-    update_interval: never
-    options:
-      - 'Time'
-      - 'SOC or voltage'
-      - 'Time and SOC or voltage'
-    lambda: |-
-      if (std::isnan(id(hr2101_internal).state)) return {};
-      const uint16_t w = (uint16_t) id(hr2101_internal).state;
-      const bool threshold = w & (1 << ${n}), both = w & (1 << (${n} + 4));
-      if (threshold && both) return {};
-      return std::string(threshold ? "SOC or voltage" : both ? "Time and SOC or voltage" : "Time");
-    set_action:
-      - lambda: |-
-          // HR 2101 packs other settings: write_holding_bits changes only these bits.
-          if (std::isnan(id(hr2101_internal).state)) { ESP_LOGW("lxp", "HR 2101 not read yet"); return; }
-          uint16_t word = (uint16_t) id(hr2101_internal).state & ~((1 << ${n}) | (1 << (${n} + 4)));
-          if (x == "SOC or voltage") word |= 1 << ${n};
-          if (x == "Time and SOC or voltage") word |= 1 << (${n} + 4);
-          id(write_holding_bits).execute(2101, (1 << ${n}) | (1 << (${n} + 4)), word);
-          id(hr2101_internal).publish_state(word);
 
 number:
   - platform: modbus_controller

@@ -1,0 +1,40 @@
+# How the load splits between the EPS port and the grid side, folded in by core.yaml on the models that
+# set supports_load_split: true, the 12000XP and 6000XP; ids are shared across the files.
+#
+# The 18kPV answers IR 211-212 with zeros and the XR 60 doesn't serve them, so both leave it out.
+
+sensor:
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: Power out of the backup (EPS) port, on-grid and off-grid.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/load-power.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/load-power.md#6000xp
+    # note: Close to *EPS power* (IR 24)
+    id: Peps_port
+    name: 'EPS port power'
+    icon: mdi:power-plug-battery
+    entity_category: diagnostic
+    register_type: read
+    address: 211
+    value_type: U_WORD
+    unit_of_measurement: 'W'
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: Load on the grid side: the on-grid load without the smart load (Psmart) and the EPS port
+    #       (Peps_port). Never negative.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/load-power.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/load-power.md#6000xp
+    id: Pgrid_side
+    name: 'Load power grid side'
+    icon: mdi:home-lightning-bolt
+    entity_category: diagnostic
+    register_type: read
+    address: 212
+    value_type: U_WORD
+    unit_of_measurement: 'W'
+    device_class: power
+    state_class: measurement
+    accuracy_decimals: 0

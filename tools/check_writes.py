@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check that every write to the inverter goes through the write_holding or write_holding_bits script.
+"""Check that every write to the inverter goes through the write_holding, write_holding_bits or write_holding_multi script.
 
 settings_read_only is enforced in write_holding (common/core.yaml), which the other one uses too, so an
 entity that writes any other way would still change settings.  The easy one to miss is a number or select
@@ -31,7 +31,7 @@ for path in sorted(ROOT.glob("*/*.yaml")) + sorted(ROOT.glob("dongle*.yaml")):
         code = line.split("#")[0]
         if DIRECT.search(code) and not (
             str(name) == "common/core.yaml"
-            and code.strip() == "- modbus_client.write_single_register:"
+            and code.strip() in ("- modbus_client.write_single_register:", "- modbus_client.write_multiple_registers:")
         ):
             problems.append(f"{name}:{number}: writes directly: {line.strip()}")
 
@@ -56,5 +56,5 @@ for path in sorted(ROOT.glob("*/*.yaml")) + sorted(ROOT.glob("dongle*.yaml")):
             elif any(r != "{}" for r in re.findall(r"\breturn ([^;]+);", code)):
                 problems.append(f"{name}: {entity}: write_lambda has to return {{}}")
 
-print("\n".join(problems) or f"OK: {checked} writable entities all use write_holding or write_holding_bits")
+print("\n".join(problems) or f"OK: {checked} writable entities all use write_holding, write_holding_bits or write_holding_multi")
 sys.exit(bool(problems))

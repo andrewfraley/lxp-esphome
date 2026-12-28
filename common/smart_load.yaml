@@ -16,7 +16,7 @@
 # IR 77 bit 3 (smart load power present) is left out: it only repeats IR 232 (MAPPING.md rule
 # 4a).  AC couple, which shares the port, is in ac_couple.yaml.  Whether the thresholds
 # are SOC or voltage comes from Battery discharge control based on, in discharge.yaml
-# (12000XP and 6000XP; not traced on the 18kPV).
+# (12000XP, 6000XP and 18kPV; not checked on the XR 60).
 
 substitutions:
   ACInputType_b4_internal: true
@@ -107,9 +107,9 @@ number:
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: Smart load turns off when battery voltage drops below this (stays on at exactly the
-    #       value), 0.1 V. Default 48.0 V; 18kPV writes 40.0-52.0 V; 6000XP writes 40.0 V to HR 213
-    #       − 2.0 V.
+    # what: Smart load turns off when battery voltage drops below this (12000XP: stays on at exactly
+    #       the value; 18kPV: off at the value), 0.1 V. Default 48.0 V; 18kPV writes 40.0-52.0 V;
+    #       6000XP writes 40.0 V to HR 213 − 2.0 V.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#6000xp
@@ -163,8 +163,8 @@ number:
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: Smart load off-threshold in SOC mode (off below it), 1 %, default 60. 18kPV writes 0-85;
-    #       6000XP writes 0 to HR 215 − 5.
+    # what: Smart load off-threshold in SOC mode (off below it; 18kPV: off at the value too), 1 %,
+    #       default 60. 18kPV writes 0-85; 6000XP writes 0 to HR 215 − 5.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#6000xp

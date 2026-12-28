@@ -37,6 +37,9 @@ substitutions:
   name: xr60
   friendly_name: XR 60
 
+  # Whose limits the ranges follow (../common/number_range.h).
+  range_model: XR60
+
   # The groups of entities (../common/) that it has.
   supports_inverter_core: true
   supports_status: true
@@ -114,10 +117,11 @@ substitutions:
   GenChgEndSOC_min: 20  # manual silent, firmware enforces 1, EG4's app says 20
   MaxGenChgBatCurr_min: 0  # manual silent, firmware enforces 0
   MaxGenChgBatCurr_max: 2240  # manual silent, firmware enforces 2240, EG4's app says 4000
-  GenCoolTime_min: 0.1  # manual silent, firmware enforces 0.1
+  GenCoolTime_min: 0.4  # manual silent, firmware takes 0.1 but a restart makes it 0.4
   GenChgEndVolt_max: 118  # manual silent, firmware enforces 118
 
   # Grid (../common/grid.yaml).
+  FuncEn_NeutralDetectEn_internal: false
   Ptogrid_internal: false
   Etogrid_day_internal: false
   Etogrid_all_internal: false
@@ -129,11 +133,13 @@ substitutions:
   VgridL2N_address: 141
   wCT_PowerOffset_min: -1000  # manual silent, firmware enforces -9999, EG4's app says -1000
   wCT_PowerOffset_max: 1000  # manual silent, firmware enforces 9999, EG4's app says 1000
-  MaxGridInputPower_max: 24  # internal here; the factory takes any value
-  MaxGridInputPower_kw_since: 0  # internal here; 0.1 kW
+  MaxGridInputPower_internal: false
+  MaxGridInputPower_max: 6553.4  # manual silent, firmware enforces nothing, EG4's app says 6553.4
+  MaxGridInputPower_kw_since: 0  # 0.1 kW on every version
   MaxBackFlow_max: 18  # manual silent, firmware enforces 409.5, EG4's app says 18
 
   # Inverter (../common/inverter.yaml).
+  PF_internal: false
   Tinner_internal: false
   T1_internal: false
 
@@ -159,12 +165,13 @@ substitutions:
   ACChgStartVolt_min: 75  # manual silent, firmware enforces 75
   ACChgStartVolt_max: 113  # manual silent, firmware enforces 113
   ACChgEndVolt_min: 80  # manual silent, firmware enforces 80
-  ACChgStartSOC_min: 0  # manual silent, firmware enforces 0
+  ACChgStartSOC_min: 5  # manual silent, firmware takes 0 but a restart makes it 5
   ACChgBatCurrent_max: 250  # internal here; not a proven range
-  ACChgPowerCMD_max: 16.5  # manual silent, firmware enforces 16.5
+  ACChgPowerCMD_max: 16.5  # manual silent, firmware enforces 16.5 at most
   ACChgEndVolt_max: 118  # manual silent, firmware enforces 118
 
   # AC couple (../common/ac_couple.yaml).
+  ACCoupleFlow_internal: false
   ACCoupleStartSOC_max: 99  # manual silent, firmware enforces 100, EG4's app says 99
   ACCoupleEndSOC_min: 1  # manual silent, firmware enforces 1
   ACCoupleEndSOC_max: 100  # manual silent, firmware enforces 255, EG4's app says 100
@@ -189,12 +196,12 @@ substitutions:
   webui_generator_power: GenPower
 
   # PV charge priority (../common/pv_charge_priority.yaml).
-  ChgFirstPowerCMD_max: 16  # manual silent, firmware enforces 16.5, EG4's app says 16
+  ChgFirstPowerCMD_max: 16  # manual silent, firmware enforces 16.5 at most, EG4's app says 16
   PVChgFirstStopVolt_min: 80  # manual silent, firmware enforces 80
   PVChgFirstStopVolt_max: 118  # manual silent, firmware enforces 118
 
   # Forced discharge (../common/forced_discharge.yaml).
-  ForcedDischgPowerCMD_max: 16  # manual silent, firmware enforces 16.5, EG4's app says 16
+  ForcedDischgPowerCMD_max: 16  # manual silent, firmware enforces 16.5 at most, EG4's app says 16
   ForcedDischgStopVolt_min: 75  # manual silent, firmware enforces 75
   ForcedDischgStopVolt_max: 115  # manual silent, firmware enforces 118, EG4's site says 115
 
@@ -235,6 +242,9 @@ substitutions:
     '240 V': 240
   EPSFreqSet_name: 'Grid nominal frequency'  # the rated grid frequency too
   EPSFreqSet_icon: mdi:sine-wave
+
+  # Inverter core (../common/inverter_core.yaml).
+  GridBossEnable_internal: false
 
 packages:
   only: !include xr60_only.yaml

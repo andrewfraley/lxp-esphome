@@ -1,0 +1,1331 @@
+# The 18kPV's weekly schedule (HR 500-723, from FAAB-21xx): two windows a day for each of AC charge, PV
+# charge priority, forced discharge and peak shaving, Monday to Sunday.  *Weekly schedule* (HR 233 bit 3) puts
+# it in place of the daily windows.  Folded into 18kpv.yaml by its packages: block; ids are shared across the
+# files.
+#
+# 224 registers would be 280 entities, so the schedule is edited one day at a time: *Weekly schedule day*
+# picks the day, and the 40 entities below show and set that day's two windows.
+#
+# The registers need their own handling (lxp-firmware docs/75):
+# - Firmware before FAAB-1Exx refuses the read, so they have their own controller, which is polled only from
+#   FAAB-21xx, when the schedule exists.
+# - A read starts only at HR 500 or 612, 112 registers each, and gives another order: each field for all
+#   7 days in turn.  The readers below put the bytes back into the registers' own order, 8 a day.
+# - A write takes exactly the 8 registers of one day, with function 16 (write_holding_multi in core.yaml).
+
+modbus_controller:
+  # Same device: the weekly schedule only, read when week_poll says so.
+  - id: inverter_1_week_hold
+    modbus_id: modbus_inverter_1
+    address: ${modbus_address}
+    update_interval: never
+
+globals:
+  # The schedule in the registers' own order: [function][day][register], function 0 AC charge, 1 PV charge
+  # priority, 2 forced discharge, 3 peak shaving.
+  - id: week_regs
+    type: std::array<std::array<std::array<uint16_t, 8>, 7>, 4>
+  # Whether each half (AC charge and PV charge priority; forced discharge and peak shaving) has been read.
+  - id: week_read
+    type: std::array<bool, 2>
+
+interval:
+  # Read the schedule once the firmware is known to have it, then every 5 minutes, as the settings are.
+  - interval: 30s
+    then:
+      - lambda: |-
+          static int ticks = 0;
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { ticks = 0; return; }
+          if (ticks++ % 10 == 0) id(inverter_1_week_hold).update();
+
+script:
+  # Show the chosen day's windows.
+  - id: week_show
+    then:
+      - lambda: |-
+          id(WeekACChgPower1).update();
+          id(WeekACChgSOC1).update();
+          id(WeekACChgVolt1).update();
+          id(WeekACChgStart1).update();
+          id(WeekACChgEnd1).update();
+          id(WeekACChgPower2).update();
+          id(WeekACChgSOC2).update();
+          id(WeekACChgVolt2).update();
+          id(WeekACChgStart2).update();
+          id(WeekACChgEnd2).update();
+          id(WeekChgFirstPower1).update();
+          id(WeekChgFirstSOC1).update();
+          id(WeekChgFirstVolt1).update();
+          id(WeekChgFirstStart1).update();
+          id(WeekChgFirstEnd1).update();
+          id(WeekChgFirstPower2).update();
+          id(WeekChgFirstSOC2).update();
+          id(WeekChgFirstVolt2).update();
+          id(WeekChgFirstStart2).update();
+          id(WeekChgFirstEnd2).update();
+          id(WeekDischgPower1).update();
+          id(WeekDischgSOC1).update();
+          id(WeekDischgVolt1).update();
+          id(WeekDischgStart1).update();
+          id(WeekDischgEnd1).update();
+          id(WeekDischgPower2).update();
+          id(WeekDischgSOC2).update();
+          id(WeekDischgVolt2).update();
+          id(WeekDischgStart2).update();
+          id(WeekDischgEnd2).update();
+          id(WeekPeakShavingPower1).update();
+          id(WeekPeakShavingSOC1).update();
+          id(WeekPeakShavingVolt1).update();
+          id(WeekPeakShavingStart1).update();
+          id(WeekPeakShavingEnd1).update();
+          id(WeekPeakShavingPower2).update();
+          id(WeekPeakShavingSOC2).update();
+          id(WeekPeakShavingVolt2).update();
+          id(WeekPeakShavingStart2).update();
+          id(WeekPeakShavingEnd2).update();
+  # Write the chosen day of one function, after an edit of week_regs.
+  - id: week_write
+    mode: queued
+    parameters:
+      fn: int
+    then:
+      - lambda: |-
+          const int base[4] = {500, 556, 612, 668};
+          const int day = id(WeekDay).active_index().value_or(0);
+          std::vector<int> words(id(week_regs)[fn][day].begin(), id(week_regs)[fn][day].end());
+          id(write_holding_multi).execute(base[fn] + 8 * day, words);
+      - delay: 5s
+      - component.update: inverter_1_week_hold
+
+text_sensor:
+  # what: Internal reader of HR 500-611: AC charge and PV charge priority for all 7 days, as a read returns
+  #       them: each field for days 0-6 in turn (power 1, SOC 1, voltage 1 as words, start hour and
+  #       minute 1, end hour and minute 1, then the same for window 2), PV charge priority 112 bytes on.
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+  #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_week_hold
+    id: hr500_internal
+    name: 'HR 500 internal'
+    internal: true
+    register_type: holding
+    address: 500
+    response_size: 224
+    raw_encode: NONE
+    lambda: |-
+      if (data.size() < 224) return {};
+      for (int part = 0; part < 2; part++) {
+        const uint8_t *b = data.data() + 112 * part;
+        auto &fn = id(week_regs)[0 + part];
+        for (int d = 0; d < 7; d++) {
+          for (int win = 0; win < 2; win++) {
+            const int o = 56 * win;
+            fn[d][4 * win + 0] = b[o + d] | (b[o + 7 + d] << 8);  // power, SOC
+            fn[d][4 * win + 1] = (b[o + 14 + 2 * d] << 8) | b[o + 15 + 2 * d];  // voltage
+            fn[d][4 * win + 2] = b[o + 28 + d] | (b[o + 35 + d] << 8);  // start hour, minute
+            fn[d][4 * win + 3] = b[o + 42 + d] | (b[o + 49 + d] << 8);  // end hour, minute
+          }
+        }
+      }
+      id(week_read)[0] = true;
+      id(week_show).execute();
+      return {};
+  # what: Internal reader of HR 612-723: Forced discharge and Peak-shaving for all 7 days, as a read returns
+  #       them: each field for days 0-6 in turn (power 1, SOC 1, voltage 1 as words, start hour and
+  #       minute 1, end hour and minute 1, then the same for window 2), Peak-shaving 112 bytes on.
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+  #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_week_hold
+    id: hr612_internal
+    name: 'HR 612 internal'
+    internal: true
+    register_type: holding
+    address: 612
+    response_size: 224
+    raw_encode: NONE
+    lambda: |-
+      if (data.size() < 224) return {};
+      for (int part = 0; part < 2; part++) {
+        const uint8_t *b = data.data() + 112 * part;
+        auto &fn = id(week_regs)[2 + part];
+        for (int d = 0; d < 7; d++) {
+          for (int win = 0; win < 2; win++) {
+            const int o = 56 * win;
+            fn[d][4 * win + 0] = b[o + d] | (b[o + 7 + d] << 8);  // power, SOC
+            fn[d][4 * win + 1] = (b[o + 14 + 2 * d] << 8) | b[o + 15 + 2 * d];  // voltage
+            fn[d][4 * win + 2] = b[o + 28 + d] | (b[o + 35 + d] << 8);  // start hour, minute
+            fn[d][4 * win + 3] = b[o + 42 + d] | (b[o + 49 + d] << 8);  // end hour, minute
+          }
+        }
+      }
+      id(week_read)[1] = true;
+      id(week_show).execute();
+      return {};
+
+select:
+  - platform: template
+    # what: Which day of the weekly schedule the entities below show and set. Day 0 is Monday.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Ours: the inverter has no such setting. Kept across restarts
+    id: WeekDay
+    name: 'Weekly schedule day'
+    icon: mdi:calendar-week
+    entity_category: config
+    optimistic: true
+    restore_value: true
+    options: [Monday, Tuesday, Wednesday, Thursday, Friday, Saturday, Sunday]
+    initial_option: Monday
+    on_value:
+      - script.execute: week_show
+
+switch:
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: Uses the weekly schedule in place of the daily windows for AC charge, PV charge priority, forced
+    #       discharge and peak shaving.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Only from FAAB-21xx: off before, and writes are refused
+    # note: ⚠️ Set the schedule before turning this on: a day left empty means that the function is off
+    #       that day, whatever the daily windows say
+    id: WeeklyScheduleEn
+    name: 'Weekly schedule'
+    icon: mdi:calendar-week
+    entity_category: config
+    register_type: holding
+    address: 233
+    bitmask: 0x0008
+    lambda: |-
+      return id(hr009_internal).state >= (0x21 << 8) && x;
+    write_lambda: |-
+      // HR 233 packs other settings: write_holding_bits changes only this bit.
+      if (id(hr009_internal).state >= (0x21 << 8)) id(write_holding_bits).execute(item->write_address(), 0x0008, x ? 0x0008 : 0);
+      else id(refuse_too_old).execute(item->write_address());
+      item->publish_state(x);
+      return {};
+
+number:
+  - platform: template
+    # what: The power of ac charge in window 1 of the chosen day (low byte of HR 500 + 8 × day), 0.1 kW.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekACChgPower1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekACChgPower1
+    name: 'Weekly AC charge P1 power limit'
+    icon: mdi:battery-charging-high
+    entity_category: config
+    unit_of_measurement: 'kW'
+    device_class: power
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 12  # manual silent, firmware enforces the rated power
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return (id(week_regs)[0][id(WeekDay).active_index().value_or(0)][0] & 0xFF) / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(500); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 500 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[0][id(WeekDay).active_index().value_or(0)];
+          r[0] = (r[0] & 0xFF00) | (lroundf(x * 10) & 0xFF);
+          id(week_write).execute(0);
+          id(WeekACChgPower1).publish_state(x);
+  - platform: template
+    # what: AC charge in this window stops at this SOC (above *AC charge start SOC*, HR 160), window 1 of the chosen day (high byte of HR 500 + 8 × day), 1 %.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekACChgSOC1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekACChgSOC1
+    name: 'Weekly AC charge P1 SOC limit'
+    icon: mdi:battery-charging-high
+    entity_category: config
+    unit_of_measurement: '%'
+    mode: box
+    min_value: 6  # manual silent, firmware enforces 6
+    max_value: 100  # manual silent, firmware enforces 100
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return id(week_regs)[0][id(WeekDay).active_index().value_or(0)][0] >> 8;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(500); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 500 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[0][id(WeekDay).active_index().value_or(0)];
+          r[0] = (r[0] & 0x00FF) | ((lroundf(x) & 0xFF) << 8);
+          id(week_write).execute(0);
+          id(WeekACChgSOC1).publish_state(x);
+  - platform: template
+    # what: AC charge in this window stops at this voltage (from *AC charge start voltage*, HR 158, plus HR 254), window 1 of the chosen day (HR 501 + 8 × day), 0.1 V.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekACChgVolt1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekACChgVolt1
+    name: 'Weekly AC charge P1 voltage limit'
+    icon: mdi:battery-charging-high
+    entity_category: config
+    unit_of_measurement: 'V'
+    device_class: voltage
+    mode: box
+    min_value: 42.0  # manual silent, firmware enforces 42.0
+    max_value: 59.0  # manual silent, firmware enforces 59.0
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return id(week_regs)[0][id(WeekDay).active_index().value_or(0)][1] / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(500); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 500 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[0][id(WeekDay).active_index().value_or(0)];
+          r[1] = lroundf(x * 10);
+          id(week_write).execute(0);
+          id(WeekACChgVolt1).publish_state(x);
+  - platform: template
+    # what: The power of ac charge in window 2 of the chosen day (low byte of HR 504 + 8 × day), 0.1 kW.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekACChgPower2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekACChgPower2
+    name: 'Weekly AC charge P2 power limit'
+    icon: mdi:battery-charging-high
+    entity_category: config
+    unit_of_measurement: 'kW'
+    device_class: power
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 12  # manual silent, firmware enforces the rated power
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return (id(week_regs)[0][id(WeekDay).active_index().value_or(0)][4] & 0xFF) / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(500); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 500 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[0][id(WeekDay).active_index().value_or(0)];
+          r[4] = (r[4] & 0xFF00) | (lroundf(x * 10) & 0xFF);
+          id(week_write).execute(0);
+          id(WeekACChgPower2).publish_state(x);
+  - platform: template
+    # what: AC charge in this window stops at this SOC (above *AC charge start SOC*, HR 160), window 2 of the chosen day (high byte of HR 504 + 8 × day), 1 %.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekACChgSOC2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekACChgSOC2
+    name: 'Weekly AC charge P2 SOC limit'
+    icon: mdi:battery-charging-high
+    entity_category: config
+    unit_of_measurement: '%'
+    mode: box
+    min_value: 6  # manual silent, firmware enforces 6
+    max_value: 100  # manual silent, firmware enforces 100
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return id(week_regs)[0][id(WeekDay).active_index().value_or(0)][4] >> 8;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(500); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 500 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[0][id(WeekDay).active_index().value_or(0)];
+          r[4] = (r[4] & 0x00FF) | ((lroundf(x) & 0xFF) << 8);
+          id(week_write).execute(0);
+          id(WeekACChgSOC2).publish_state(x);
+  - platform: template
+    # what: AC charge in this window stops at this voltage (from *AC charge start voltage*, HR 158, plus HR 254), window 2 of the chosen day (HR 505 + 8 × day), 0.1 V.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekACChgVolt2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekACChgVolt2
+    name: 'Weekly AC charge P2 voltage limit'
+    icon: mdi:battery-charging-high
+    entity_category: config
+    unit_of_measurement: 'V'
+    device_class: voltage
+    mode: box
+    min_value: 42.0  # manual silent, firmware enforces 42.0
+    max_value: 59.0  # manual silent, firmware enforces 59.0
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return id(week_regs)[0][id(WeekDay).active_index().value_or(0)][5] / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(500); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 500 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[0][id(WeekDay).active_index().value_or(0)];
+          r[5] = lroundf(x * 10);
+          id(week_write).execute(0);
+          id(WeekACChgVolt2).publish_state(x);
+  - platform: template
+    # what: The power of pv charge priority in window 1 of the chosen day (low byte of HR 556 + 8 × day), 0.1 kW.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekChgFirstPower1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekChgFirstPower1
+    name: 'Weekly PV charge priority P1 power limit'
+    icon: mdi:battery-arrow-up
+    entity_category: config
+    unit_of_measurement: 'kW'
+    device_class: power
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 12  # manual silent, firmware enforces the rated power
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return (id(week_regs)[1][id(WeekDay).active_index().value_or(0)][0] & 0xFF) / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(556); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 556 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[1][id(WeekDay).active_index().value_or(0)];
+          r[0] = (r[0] & 0xFF00) | (lroundf(x * 10) & 0xFF);
+          id(week_write).execute(1);
+          id(WeekChgFirstPower1).publish_state(x);
+  - platform: template
+    # what: PV charge priority in this window stops at this SOC, window 1 of the chosen day (high byte of HR 556 + 8 × day), 1 %.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekChgFirstSOC1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekChgFirstSOC1
+    name: 'Weekly PV charge priority P1 SOC limit'
+    icon: mdi:battery-arrow-up
+    entity_category: config
+    unit_of_measurement: '%'
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 100  # manual silent, firmware enforces 100
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return id(week_regs)[1][id(WeekDay).active_index().value_or(0)][0] >> 8;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(556); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 556 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[1][id(WeekDay).active_index().value_or(0)];
+          r[0] = (r[0] & 0x00FF) | ((lroundf(x) & 0xFF) << 8);
+          id(week_write).execute(1);
+          id(WeekChgFirstSOC1).publish_state(x);
+  - platform: template
+    # what: PV charge priority in this window stops at this voltage, window 1 of the chosen day (HR 557 + 8 × day), 0.1 V.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekChgFirstVolt1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekChgFirstVolt1
+    name: 'Weekly PV charge priority P1 voltage limit'
+    icon: mdi:battery-arrow-up
+    entity_category: config
+    unit_of_measurement: 'V'
+    device_class: voltage
+    mode: box
+    min_value: 48.0  # manual silent, firmware enforces 48.0
+    max_value: 59.0  # manual silent, firmware enforces 59.0
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return id(week_regs)[1][id(WeekDay).active_index().value_or(0)][1] / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(556); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 556 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[1][id(WeekDay).active_index().value_or(0)];
+          r[1] = lroundf(x * 10);
+          id(week_write).execute(1);
+          id(WeekChgFirstVolt1).publish_state(x);
+  - platform: template
+    # what: The power of pv charge priority in window 2 of the chosen day (low byte of HR 560 + 8 × day), 0.1 kW.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekChgFirstPower2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekChgFirstPower2
+    name: 'Weekly PV charge priority P2 power limit'
+    icon: mdi:battery-arrow-up
+    entity_category: config
+    unit_of_measurement: 'kW'
+    device_class: power
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 12  # manual silent, firmware enforces the rated power
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return (id(week_regs)[1][id(WeekDay).active_index().value_or(0)][4] & 0xFF) / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(556); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 556 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[1][id(WeekDay).active_index().value_or(0)];
+          r[4] = (r[4] & 0xFF00) | (lroundf(x * 10) & 0xFF);
+          id(week_write).execute(1);
+          id(WeekChgFirstPower2).publish_state(x);
+  - platform: template
+    # what: PV charge priority in this window stops at this SOC, window 2 of the chosen day (high byte of HR 560 + 8 × day), 1 %.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekChgFirstSOC2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekChgFirstSOC2
+    name: 'Weekly PV charge priority P2 SOC limit'
+    icon: mdi:battery-arrow-up
+    entity_category: config
+    unit_of_measurement: '%'
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 100  # manual silent, firmware enforces 100
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return id(week_regs)[1][id(WeekDay).active_index().value_or(0)][4] >> 8;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(556); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 556 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[1][id(WeekDay).active_index().value_or(0)];
+          r[4] = (r[4] & 0x00FF) | ((lroundf(x) & 0xFF) << 8);
+          id(week_write).execute(1);
+          id(WeekChgFirstSOC2).publish_state(x);
+  - platform: template
+    # what: PV charge priority in this window stops at this voltage, window 2 of the chosen day (HR 561 + 8 × day), 0.1 V.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekChgFirstVolt2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekChgFirstVolt2
+    name: 'Weekly PV charge priority P2 voltage limit'
+    icon: mdi:battery-arrow-up
+    entity_category: config
+    unit_of_measurement: 'V'
+    device_class: voltage
+    mode: box
+    min_value: 48.0  # manual silent, firmware enforces 48.0
+    max_value: 59.0  # manual silent, firmware enforces 59.0
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return NAN;
+      return id(week_regs)[1][id(WeekDay).active_index().value_or(0)][5] / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(556); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 556 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[1][id(WeekDay).active_index().value_or(0)];
+          r[5] = lroundf(x * 10);
+          id(week_write).execute(1);
+          id(WeekChgFirstVolt2).publish_state(x);
+  - platform: template
+    # what: The power of forced discharge in window 1 of the chosen day (low byte of HR 612 + 8 × day), 0.1 kW.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekDischgPower1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekDischgPower1
+    name: 'Weekly forced discharge P1 power limit'
+    icon: mdi:battery-arrow-down
+    entity_category: config
+    unit_of_measurement: 'kW'
+    device_class: power
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 12  # manual silent, firmware enforces the rated power
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return (id(week_regs)[2][id(WeekDay).active_index().value_or(0)][0] & 0xFF) / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(612); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 612 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[2][id(WeekDay).active_index().value_or(0)];
+          r[0] = (r[0] & 0xFF00) | (lroundf(x * 10) & 0xFF);
+          id(week_write).execute(2);
+          id(WeekDischgPower1).publish_state(x);
+  - platform: template
+    # what: Forced discharge in this window stops at this SOC, window 1 of the chosen day (high byte of HR 612 + 8 × day), 1 %.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekDischgSOC1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekDischgSOC1
+    name: 'Weekly forced discharge P1 SOC limit'
+    icon: mdi:battery-arrow-down
+    entity_category: config
+    unit_of_measurement: '%'
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 100  # manual silent, firmware enforces 100
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return id(week_regs)[2][id(WeekDay).active_index().value_or(0)][0] >> 8;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(612); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 612 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[2][id(WeekDay).active_index().value_or(0)];
+          r[0] = (r[0] & 0x00FF) | ((lroundf(x) & 0xFF) << 8);
+          id(week_write).execute(2);
+          id(WeekDischgSOC1).publish_state(x);
+  - platform: template
+    # what: Forced discharge in this window stops at this voltage, window 1 of the chosen day (HR 613 + 8 × day), 0.1 V.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekDischgVolt1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekDischgVolt1
+    name: 'Weekly forced discharge P1 voltage limit'
+    icon: mdi:battery-arrow-down
+    entity_category: config
+    unit_of_measurement: 'V'
+    device_class: voltage
+    mode: box
+    min_value: 40.0  # manual silent, firmware enforces 40.0
+    max_value: 56.0  # manual silent, firmware enforces 56.0
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return id(week_regs)[2][id(WeekDay).active_index().value_or(0)][1] / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(612); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 612 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[2][id(WeekDay).active_index().value_or(0)];
+          r[1] = lroundf(x * 10);
+          id(week_write).execute(2);
+          id(WeekDischgVolt1).publish_state(x);
+  - platform: template
+    # what: The power of forced discharge in window 2 of the chosen day (low byte of HR 616 + 8 × day), 0.1 kW.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekDischgPower2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekDischgPower2
+    name: 'Weekly forced discharge P2 power limit'
+    icon: mdi:battery-arrow-down
+    entity_category: config
+    unit_of_measurement: 'kW'
+    device_class: power
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 12  # manual silent, firmware enforces the rated power
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return (id(week_regs)[2][id(WeekDay).active_index().value_or(0)][4] & 0xFF) / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(612); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 612 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[2][id(WeekDay).active_index().value_or(0)];
+          r[4] = (r[4] & 0xFF00) | (lroundf(x * 10) & 0xFF);
+          id(week_write).execute(2);
+          id(WeekDischgPower2).publish_state(x);
+  - platform: template
+    # what: Forced discharge in this window stops at this SOC, window 2 of the chosen day (high byte of HR 616 + 8 × day), 1 %.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekDischgSOC2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekDischgSOC2
+    name: 'Weekly forced discharge P2 SOC limit'
+    icon: mdi:battery-arrow-down
+    entity_category: config
+    unit_of_measurement: '%'
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 100  # manual silent, firmware enforces 100
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return id(week_regs)[2][id(WeekDay).active_index().value_or(0)][4] >> 8;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(612); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 612 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[2][id(WeekDay).active_index().value_or(0)];
+          r[4] = (r[4] & 0x00FF) | ((lroundf(x) & 0xFF) << 8);
+          id(week_write).execute(2);
+          id(WeekDischgSOC2).publish_state(x);
+  - platform: template
+    # what: Forced discharge in this window stops at this voltage, window 2 of the chosen day (HR 617 + 8 × day), 0.1 V.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekDischgVolt2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekDischgVolt2
+    name: 'Weekly forced discharge P2 voltage limit'
+    icon: mdi:battery-arrow-down
+    entity_category: config
+    unit_of_measurement: 'V'
+    device_class: voltage
+    mode: box
+    min_value: 40.0  # manual silent, firmware enforces 40.0
+    max_value: 56.0  # manual silent, firmware enforces 56.0
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return id(week_regs)[2][id(WeekDay).active_index().value_or(0)][5] / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(612); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 612 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[2][id(WeekDay).active_index().value_or(0)];
+          r[5] = lroundf(x * 10);
+          id(week_write).execute(2);
+          id(WeekDischgVolt2).publish_state(x);
+  - platform: template
+    # what: The power of peak-shaving in window 1 of the chosen day (low byte of HR 668 + 8 × day), 0.1 kW.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekPeakShavingPower1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekPeakShavingPower1
+    name: 'Weekly peak-shaving P1 power limit'
+    icon: mdi:transmission-tower
+    entity_category: config
+    unit_of_measurement: 'kW'
+    device_class: power
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 25.4  # manual silent, firmware enforces 25.4
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return (id(week_regs)[3][id(WeekDay).active_index().value_or(0)][0] & 0xFF) / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(668); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 668 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[3][id(WeekDay).active_index().value_or(0)];
+          r[0] = (r[0] & 0xFF00) | (lroundf(x * 10) & 0xFF);
+          id(week_write).execute(3);
+          id(WeekPeakShavingPower1).publish_state(x);
+  - platform: template
+    # what: Peak-shaving in this window keeps the battery above this SOC, window 1 of the chosen day (high byte of HR 668 + 8 × day), 1 %.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekPeakShavingSOC1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekPeakShavingSOC1
+    name: 'Weekly peak-shaving P1 SOC limit'
+    icon: mdi:transmission-tower
+    entity_category: config
+    unit_of_measurement: '%'
+    mode: box
+    min_value: 10  # manual silent, firmware enforces 10
+    max_value: 100  # manual silent, firmware enforces 100
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return id(week_regs)[3][id(WeekDay).active_index().value_or(0)][0] >> 8;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(668); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 668 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[3][id(WeekDay).active_index().value_or(0)];
+          r[0] = (r[0] & 0x00FF) | ((lroundf(x) & 0xFF) << 8);
+          id(week_write).execute(3);
+          id(WeekPeakShavingSOC1).publish_state(x);
+  - platform: template
+    # what: Peak-shaving in this window keeps the battery above this voltage, window 1 of the chosen day (HR 669 + 8 × day), 0.1 V.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekPeakShavingVolt1. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekPeakShavingVolt1
+    name: 'Weekly peak-shaving P1 voltage limit'
+    icon: mdi:transmission-tower
+    entity_category: config
+    unit_of_measurement: 'V'
+    device_class: voltage
+    mode: box
+    min_value: 40.1  # manual silent, firmware enforces 40.1
+    max_value: 59.0  # manual silent, firmware enforces 59.0
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return id(week_regs)[3][id(WeekDay).active_index().value_or(0)][1] / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(668); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 668 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[3][id(WeekDay).active_index().value_or(0)];
+          r[1] = lroundf(x * 10);
+          id(week_write).execute(3);
+          id(WeekPeakShavingVolt1).publish_state(x);
+  - platform: template
+    # what: The power of peak-shaving in window 2 of the chosen day (low byte of HR 672 + 8 × day), 0.1 kW.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekPeakShavingPower2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekPeakShavingPower2
+    name: 'Weekly peak-shaving P2 power limit'
+    icon: mdi:transmission-tower
+    entity_category: config
+    unit_of_measurement: 'kW'
+    device_class: power
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 25.4  # manual silent, firmware enforces 25.4
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return (id(week_regs)[3][id(WeekDay).active_index().value_or(0)][4] & 0xFF) / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(668); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 668 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[3][id(WeekDay).active_index().value_or(0)];
+          r[4] = (r[4] & 0xFF00) | (lroundf(x * 10) & 0xFF);
+          id(week_write).execute(3);
+          id(WeekPeakShavingPower2).publish_state(x);
+  - platform: template
+    # what: Peak-shaving in this window keeps the battery above this SOC, window 2 of the chosen day (high byte of HR 672 + 8 × day), 1 %.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekPeakShavingSOC2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekPeakShavingSOC2
+    name: 'Weekly peak-shaving P2 SOC limit'
+    icon: mdi:transmission-tower
+    entity_category: config
+    unit_of_measurement: '%'
+    mode: box
+    min_value: 10  # manual silent, firmware enforces 10
+    max_value: 100  # manual silent, firmware enforces 100
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return id(week_regs)[3][id(WeekDay).active_index().value_or(0)][4] >> 8;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(668); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 668 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[3][id(WeekDay).active_index().value_or(0)];
+          r[4] = (r[4] & 0x00FF) | ((lroundf(x) & 0xFF) << 8);
+          id(week_write).execute(3);
+          id(WeekPeakShavingSOC2).publish_state(x);
+  - platform: template
+    # what: Peak-shaving in this window keeps the battery above this voltage, window 2 of the chosen day (HR 673 + 8 × day), 0.1 V.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis field WeekPeakShavingVolt2. Only from FAAB-21xx: unknown before, and writes are refused
+    id: WeekPeakShavingVolt2
+    name: 'Weekly peak-shaving P2 voltage limit'
+    icon: mdi:transmission-tower
+    entity_category: config
+    unit_of_measurement: 'V'
+    device_class: voltage
+    mode: box
+    min_value: 40.1  # manual silent, firmware enforces 40.1
+    max_value: 59.0  # manual silent, firmware enforces 59.0
+    step: 0.1
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return NAN;
+      return id(week_regs)[3][id(WeekDay).active_index().value_or(0)][5] / 10.0f;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(668); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 668 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[3][id(WeekDay).active_index().value_or(0)];
+          r[5] = lroundf(x * 10);
+          id(week_write).execute(3);
+          id(WeekPeakShavingVolt2).publish_state(x);
+
+datetime:
+  - platform: template
+    # what: AC charge window 1 of the chosen day starts at this time (HR 502 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekACChgStartHour1 and WeekACChgStartMinute1. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekACChgStart1
+    name: 'Weekly AC charge P1 start'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return {};
+      const uint16_t w = id(week_regs)[0][id(WeekDay).active_index().value_or(0)][2];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(500); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 500 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[0][id(WeekDay).active_index().value_or(0)];
+          r[2] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(0);
+          id(WeekACChgStart1).update();
+  - platform: template
+    # what: AC charge window 1 of the chosen day ends at this time (HR 503 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekACChgEndHour1 and WeekACChgEndMinute1. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekACChgEnd1
+    name: 'Weekly AC charge P1 end'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return {};
+      const uint16_t w = id(week_regs)[0][id(WeekDay).active_index().value_or(0)][3];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(500); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 500 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[0][id(WeekDay).active_index().value_or(0)];
+          r[3] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(0);
+          id(WeekACChgEnd1).update();
+  - platform: template
+    # what: AC charge window 2 of the chosen day starts at this time (HR 506 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekACChgStartHour2 and WeekACChgStartMinute2. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekACChgStart2
+    name: 'Weekly AC charge P2 start'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return {};
+      const uint16_t w = id(week_regs)[0][id(WeekDay).active_index().value_or(0)][6];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(500); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 500 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[0][id(WeekDay).active_index().value_or(0)];
+          r[6] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(0);
+          id(WeekACChgStart2).update();
+  - platform: template
+    # what: AC charge window 2 of the chosen day ends at this time (HR 507 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekACChgEndHour2 and WeekACChgEndMinute2. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekACChgEnd2
+    name: 'Weekly AC charge P2 end'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return {};
+      const uint16_t w = id(week_regs)[0][id(WeekDay).active_index().value_or(0)][7];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(500); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 500 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[0][id(WeekDay).active_index().value_or(0)];
+          r[7] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(0);
+          id(WeekACChgEnd2).update();
+  - platform: template
+    # what: PV charge priority window 1 of the chosen day starts at this time (HR 558 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekChgFirstStartHour1 and WeekChgFirstStartMinute1. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekChgFirstStart1
+    name: 'Weekly PV charge priority P1 start'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return {};
+      const uint16_t w = id(week_regs)[1][id(WeekDay).active_index().value_or(0)][2];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(556); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 556 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[1][id(WeekDay).active_index().value_or(0)];
+          r[2] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(1);
+          id(WeekChgFirstStart1).update();
+  - platform: template
+    # what: PV charge priority window 1 of the chosen day ends at this time (HR 559 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekChgFirstEndHour1 and WeekChgFirstEndMinute1. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekChgFirstEnd1
+    name: 'Weekly PV charge priority P1 end'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return {};
+      const uint16_t w = id(week_regs)[1][id(WeekDay).active_index().value_or(0)][3];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(556); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 556 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[1][id(WeekDay).active_index().value_or(0)];
+          r[3] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(1);
+          id(WeekChgFirstEnd1).update();
+  - platform: template
+    # what: PV charge priority window 2 of the chosen day starts at this time (HR 562 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekChgFirstStartHour2 and WeekChgFirstStartMinute2. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekChgFirstStart2
+    name: 'Weekly PV charge priority P2 start'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return {};
+      const uint16_t w = id(week_regs)[1][id(WeekDay).active_index().value_or(0)][6];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(556); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 556 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[1][id(WeekDay).active_index().value_or(0)];
+          r[6] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(1);
+          id(WeekChgFirstStart2).update();
+  - platform: template
+    # what: PV charge priority window 2 of the chosen day ends at this time (HR 563 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekChgFirstEndHour2 and WeekChgFirstEndMinute2. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekChgFirstEnd2
+    name: 'Weekly PV charge priority P2 end'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[0]) return {};
+      const uint16_t w = id(week_regs)[1][id(WeekDay).active_index().value_or(0)][7];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(556); return; }
+          if (!id(week_read)[0]) { ESP_LOGW("lxp", "HR 556 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[1][id(WeekDay).active_index().value_or(0)];
+          r[7] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(1);
+          id(WeekChgFirstEnd2).update();
+  - platform: template
+    # what: Forced discharge window 1 of the chosen day starts at this time (HR 614 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekDischgStartHour1 and WeekDischgStartMinute1. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekDischgStart1
+    name: 'Weekly forced discharge P1 start'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return {};
+      const uint16_t w = id(week_regs)[2][id(WeekDay).active_index().value_or(0)][2];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(612); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 612 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[2][id(WeekDay).active_index().value_or(0)];
+          r[2] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(2);
+          id(WeekDischgStart1).update();
+  - platform: template
+    # what: Forced discharge window 1 of the chosen day ends at this time (HR 615 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekDischgEndHour1 and WeekDischgEndMinute1. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekDischgEnd1
+    name: 'Weekly forced discharge P1 end'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return {};
+      const uint16_t w = id(week_regs)[2][id(WeekDay).active_index().value_or(0)][3];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(612); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 612 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[2][id(WeekDay).active_index().value_or(0)];
+          r[3] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(2);
+          id(WeekDischgEnd1).update();
+  - platform: template
+    # what: Forced discharge window 2 of the chosen day starts at this time (HR 618 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekDischgStartHour2 and WeekDischgStartMinute2. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekDischgStart2
+    name: 'Weekly forced discharge P2 start'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return {};
+      const uint16_t w = id(week_regs)[2][id(WeekDay).active_index().value_or(0)][6];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(612); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 612 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[2][id(WeekDay).active_index().value_or(0)];
+          r[6] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(2);
+          id(WeekDischgStart2).update();
+  - platform: template
+    # what: Forced discharge window 2 of the chosen day ends at this time (HR 619 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekDischgEndHour2 and WeekDischgEndMinute2. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekDischgEnd2
+    name: 'Weekly forced discharge P2 end'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return {};
+      const uint16_t w = id(week_regs)[2][id(WeekDay).active_index().value_or(0)][7];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(612); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 612 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[2][id(WeekDay).active_index().value_or(0)];
+          r[7] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(2);
+          id(WeekDischgEnd2).update();
+  - platform: template
+    # what: Peak-shaving window 1 of the chosen day starts at this time (HR 670 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekPeakShavingStartHour1 and WeekPeakShavingStartMinute1. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekPeakShavingStart1
+    name: 'Weekly peak-shaving P1 start'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return {};
+      const uint16_t w = id(week_regs)[3][id(WeekDay).active_index().value_or(0)][2];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(668); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 668 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[3][id(WeekDay).active_index().value_or(0)];
+          r[2] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(3);
+          id(WeekPeakShavingStart1).update();
+  - platform: template
+    # what: Peak-shaving window 1 of the chosen day ends at this time (HR 671 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekPeakShavingEndHour1 and WeekPeakShavingEndMinute1. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekPeakShavingEnd1
+    name: 'Weekly peak-shaving P1 end'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return {};
+      const uint16_t w = id(week_regs)[3][id(WeekDay).active_index().value_or(0)][3];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(668); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 668 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[3][id(WeekDay).active_index().value_or(0)];
+          r[3] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(3);
+          id(WeekPeakShavingEnd1).update();
+  - platform: template
+    # what: Peak-shaving window 2 of the chosen day starts at this time (HR 674 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekPeakShavingStartHour2 and WeekPeakShavingStartMinute2. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekPeakShavingStart2
+    name: 'Weekly peak-shaving P2 start'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return {};
+      const uint16_t w = id(week_regs)[3][id(WeekDay).active_index().value_or(0)][6];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(668); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 668 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[3][id(WeekDay).active_index().value_or(0)];
+          r[6] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(3);
+          id(WeekPeakShavingStart2).update();
+  - platform: template
+    # what: Peak-shaving window 2 of the chosen day ends at this time (HR 675 + 8 × day: low byte hour, high byte minute).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    #  via: lxp-firmware/docs/75-18kpv-newer-registers.md#weekly-schedule-hr-500-723-e
+    # note: Analysis fields WeekPeakShavingEndHour2 and WeekPeakShavingEndMinute2. Only from FAAB-21xx: unknown before,
+    #       and writes are refused
+    # note: Start and end the same is off. A start after the end is refused, so no window runs over
+    #       midnight
+    id: WeekPeakShavingEnd2
+    name: 'Weekly peak-shaving P2 end'
+    icon: mdi:clock-outline
+    entity_category: config
+    type: time
+    update_interval: never
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x21 << 8)) || !id(week_read)[1]) return {};
+      const uint16_t w = id(week_regs)[3][id(WeekDay).active_index().value_or(0)][7];
+      ESPTime v{};
+      v.hour = w & 0xFF;
+      v.minute = w >> 8;
+      v.second = 0;
+      return v;
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x21 << 8))) { id(refuse_too_old).execute(668); return; }
+          if (!id(week_read)[1]) { ESP_LOGW("lxp", "HR 668 not written: the weekly schedule isn't read yet"); return; }
+          auto &r = id(week_regs)[3][id(WeekDay).active_index().value_or(0)];
+          r[7] = (uint16_t) (x.hour | (x.minute << 8));
+          id(week_write).execute(3);
+          id(WeekPeakShavingEnd2).update();

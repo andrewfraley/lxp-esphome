@@ -218,3 +218,24 @@ sensor:
     state_class: total_increasing
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+
+select:
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: The firmware overwrites it when it detects or receives another value. 0 = 50 Hz; 1 = 60 Hz.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
+    # note: The firmware sets it again when it detects the other frequency, so a wrong choice doesn't
+    #       last. It picks how many samples a cycle has
+    id: GridFrequency
+    name: 'Grid nominal frequency'
+    icon: mdi:sine-wave
+    entity_category: config
+    address: 318
+    value_type: U_WORD
+    optionsmap:
+      '50 Hz': 0
+      '60 Hz': 1
+    write_lambda: |-
+      id(write_holding).execute(item->write_address(), value);
+      item->publish_state(x);
+      return {};

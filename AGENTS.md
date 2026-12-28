@@ -4,7 +4,8 @@ For every agent and human here.
 
 * **After editing any YAML, always run `python3 tools/check_writes.py`**, and fix what it finds
   before you commit.  Every write to the inverter has to go through the `write_holding` script in
-  `common/core.yaml`, or `write_holding_bits` for a register that holds more than one setting, because
+  `common/core.yaml`, or `write_holding_bits` for a register that holds more than one setting, or
+  `write_holding_multi` for a block that the inverter takes only whole, because
   that is where `settings_read_only` is enforced.  An entity that writes any other way would change settings on an inverter that its owner made read-only.  The
   easy one to miss is a `number` or `select` with no `write_lambda`: it builds and works, but
   ESPHome writes the register itself.

@@ -1,0 +1,270 @@
+# The size and direction of the CTs on a WattNode grid meter (HR 248-251, from FAAB-1Exx). Folded into 18kpv.yaml
+# by its packages: block; ids are shared across the files.
+#
+# The inverter passes these on to the meter itself, so they aren't polled like the other settings
+# (lxp-firmware docs/wiring/ARM-UART5-dongle/generated/newer-registers.md):
+# - A read has to start at HR 248. The first one gets no reply while the inverter asks the meter, a later one
+#   returns the meter's values once, or exception 3 if the meter didn't answer. *Grid meter CT read* does
+#   this, and so does the first poll once the inverter has the firmware and Grid meter brand is WattNode.
+# - A write takes all four registers at once, with function 16, and is answered with an error until the
+#   meter has taken them, so meter_ct_write sends the same write again, then reads back.
+# Until a read has worked, the entities are unknown and an edit is refused: a write needs all four.
+
+globals:
+  # HR 248-251 as the meter last returned them, or as last set from here.
+  - id: meter_ct
+    type: std::array<uint16_t, 4>
+  - id: meter_ct_read
+    type: bool
+    initial_value: 'false'
+  - id: meter_ct_tries
+    type: int
+    initial_value: '0'
+
+interval:
+  # The first read, once it can work.
+  - interval: 60s
+    then:
+      - lambda: |-
+          static bool done = false;
+          if (done || !(id(hr009_internal).state >= (0x1E << 8)) || std::isnan(id(hr001_internal).state)) return;
+          if ((((uint16_t) id(hr001_internal).state & 0x0006) >> 1) != 1) return;
+          done = true;
+          id(meter_ct_read_now).execute();
+
+script:
+  # Read HR 248-251, asking again while the inverter waits for the meter.
+  - id: meter_ct_read_now
+    mode: restart
+    then:
+      - lambda: 'id(meter_ct_tries) = 0;'
+      - modbus_client.send:
+          modbus_id: modbus_inverter_1
+          address: ${modbus_address}
+          pdu: !lambda |-
+            return modbus::helpers::create_read_pdu(modbus::FunctionCode::READ_HOLDING_REGISTERS, 248, 4);
+          on_response:
+            - lambda: |-
+                if (response.size() < 10) return;
+                for (int i = 0; i < 4; i++) id(meter_ct)[i] = (response[2 + 2 * i] << 8) | response[3 + 2 * i];
+                id(meter_ct_read) = true;
+                ESP_LOGI("lxp", "Meter CTs: %u, %u, %u A, direction 0x%02X", id(meter_ct)[0], id(meter_ct)[1],
+                         id(meter_ct)[2], id(meter_ct)[3]);
+                id(meter_ct_show).execute();
+          on_error:
+            - lambda: 'ESP_LOGW("lxp", "Meter CTs not read: the meter didn''t answer the inverter (exception %d)", (int) exception_code);'
+          on_no_response: !lambda |-
+            // The first reads get no reply while the inverter asks the meter.
+            if (id(meter_ct_tries)++ < 5) return true;
+            ESP_LOGW("lxp", "Meter CTs not read: no reply");
+            return false;
+  - id: meter_ct_show
+    then:
+      - lambda: |-
+          id(MeterCTAmps_A).update();
+          id(MeterCTAmps_B).update();
+          id(MeterCTAmps_C).update();
+          id(MeterCTDirection_b0).publish_state((id(meter_ct)[3] & 0x01) != 0);
+          id(MeterCTDirection_b1).publish_state((id(meter_ct)[3] & 0x02) != 0);
+          id(MeterCTDirection_b2).publish_state((id(meter_ct)[3] & 0x04) != 0);
+  # Write all four, twice: the first is answered with an error while the inverter passes it on. Then read back.
+  - id: meter_ct_write
+    mode: restart
+    then:
+      - lambda: |-
+          id(meter_ct)[3] = (id(meter_ct)[3] & 0x07) | 0x20;  // bit 5 must be set
+          std::vector<int> words(id(meter_ct).begin(), id(meter_ct).end());
+          id(write_holding_multi).execute(248, words);
+      - delay: 3s
+      - lambda: |-
+          std::vector<int> words(id(meter_ct).begin(), id(meter_ct).end());
+          id(write_holding_multi).execute(248, words);
+      - delay: 5s
+      - script.execute: meter_ct_read_now
+
+button:
+  - platform: template
+    # what: Reads the meter's CT settings (HR 248-251) through the inverter.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Ours: a read that has to be asked for, as the inverter asks the meter each time
+    id: MeterCTRead
+    name: 'Grid meter CT read'
+    icon: mdi:refresh
+    entity_category: config
+    on_press:
+      - script.execute: meter_ct_read_now
+
+number:
+  - platform: template
+    # what: The rated current of the current transformer on each phase of a WattNode meter: phase A
+    #       (HR 248).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Analysis field MeterCTAmps (HR 248-250, phases A-C). Only from FAAB-1Exx, and only with Grid
+    #       meter brand WattNode: unknown until *Grid meter CT read* works, and edits are refused
+    # note: ⚠️ It has to match the CTs on the meter, or the grid power is wrong
+    id: MeterCTAmps_A
+    name: 'Grid meter CT phase A rating'
+    icon: mdi:meter-electric
+    entity_category: config
+    unit_of_measurement: 'A'
+    device_class: current
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 6000  # manual silent, firmware enforces 6000
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!id(meter_ct_read)) return NAN;
+      return id(meter_ct)[0];
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x1E << 8))) { id(refuse_too_old).execute(248); return; }
+          if (!id(meter_ct_read)) { ESP_LOGW("lxp", "HR 248-251 not written: read them first (Grid meter CT read)"); return; }
+          if ((((uint16_t) id(hr001_internal).state & 0x0006) >> 1) != 1) { ESP_LOGW("lxp", "HR 248-251 not written: Grid meter brand isn't WattNode"); return; }
+          id(meter_ct)[0] = lroundf(x);
+          id(meter_ct_write).execute();
+          id(MeterCTAmps_A).publish_state(x);
+  - platform: template
+    # what: The rated current of the current transformer on each phase of a WattNode meter: phase B
+    #       (HR 249).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Analysis field MeterCTAmps (HR 248-250, phases A-C). Only from FAAB-1Exx, and only with Grid
+    #       meter brand WattNode: unknown until *Grid meter CT read* works, and edits are refused
+    # note: ⚠️ It has to match the CTs on the meter, or the grid power is wrong
+    id: MeterCTAmps_B
+    name: 'Grid meter CT phase B rating'
+    icon: mdi:meter-electric
+    entity_category: config
+    unit_of_measurement: 'A'
+    device_class: current
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 6000  # manual silent, firmware enforces 6000
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!id(meter_ct_read)) return NAN;
+      return id(meter_ct)[1];
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x1E << 8))) { id(refuse_too_old).execute(248); return; }
+          if (!id(meter_ct_read)) { ESP_LOGW("lxp", "HR 248-251 not written: read them first (Grid meter CT read)"); return; }
+          if ((((uint16_t) id(hr001_internal).state & 0x0006) >> 1) != 1) { ESP_LOGW("lxp", "HR 248-251 not written: Grid meter brand isn't WattNode"); return; }
+          id(meter_ct)[1] = lroundf(x);
+          id(meter_ct_write).execute();
+          id(MeterCTAmps_B).publish_state(x);
+  - platform: template
+    # what: The rated current of the current transformer on each phase of a WattNode meter: phase C
+    #       (HR 250).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Analysis field MeterCTAmps (HR 248-250, phases A-C). Only from FAAB-1Exx, and only with Grid
+    #       meter brand WattNode: unknown until *Grid meter CT read* works, and edits are refused
+    # note: ⚠️ It has to match the CTs on the meter, or the grid power is wrong
+    id: MeterCTAmps_C
+    name: 'Grid meter CT phase C rating'
+    icon: mdi:meter-electric
+    entity_category: config
+    unit_of_measurement: 'A'
+    device_class: current
+    mode: box
+    min_value: 0  # manual silent, firmware enforces 0
+    max_value: 6000  # manual silent, firmware enforces 6000
+    step: 1
+    update_interval: never
+    lambda: |-
+      if (!id(meter_ct_read)) return NAN;
+      return id(meter_ct)[2];
+    set_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x1E << 8))) { id(refuse_too_old).execute(248); return; }
+          if (!id(meter_ct_read)) { ESP_LOGW("lxp", "HR 248-251 not written: read them first (Grid meter CT read)"); return; }
+          if ((((uint16_t) id(hr001_internal).state & 0x0006) >> 1) != 1) { ESP_LOGW("lxp", "HR 248-251 not written: Grid meter brand isn't WattNode"); return; }
+          id(meter_ct)[2] = lroundf(x);
+          id(meter_ct_write).execute();
+          id(MeterCTAmps_C).publish_state(x);
+
+switch:
+  - platform: template
+    # what: Turns the direction of a phase of a WattNode meter round: one bit per phase. Phase A (HR 251
+    #       bit 0).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Analysis field MeterCTDirection (HR 251: bits 0-2 phases A-C, bit 5 always set). Only from
+    #       FAAB-1Exx, and only with Grid meter brand WattNode: off until *Grid meter CT read* works, and
+    #       edits are refused
+    id: MeterCTDirection_b0
+    name: 'Grid meter CT phase A reverse'
+    icon: mdi:swap-horizontal
+    entity_category: config
+    optimistic: false
+    turn_on_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x1E << 8))) { id(refuse_too_old).execute(248); return; }
+          if (!id(meter_ct_read)) { ESP_LOGW("lxp", "HR 248-251 not written: read them first (Grid meter CT read)"); return; }
+          if ((((uint16_t) id(hr001_internal).state & 0x0006) >> 1) != 1) { ESP_LOGW("lxp", "HR 248-251 not written: Grid meter brand isn't WattNode"); return; }
+          id(meter_ct)[3] |= 0x01;
+          id(meter_ct_write).execute();
+          id(MeterCTDirection_b0).publish_state(true);
+    turn_off_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x1E << 8))) { id(refuse_too_old).execute(248); return; }
+          if (!id(meter_ct_read)) { ESP_LOGW("lxp", "HR 248-251 not written: read them first (Grid meter CT read)"); return; }
+          if ((((uint16_t) id(hr001_internal).state & 0x0006) >> 1) != 1) { ESP_LOGW("lxp", "HR 248-251 not written: Grid meter brand isn't WattNode"); return; }
+          id(meter_ct)[3] &= ~0x01;
+          id(meter_ct_write).execute();
+          id(MeterCTDirection_b0).publish_state(false);
+  - platform: template
+    # what: Turns the direction of a phase of a WattNode meter round: one bit per phase. Phase B (HR 251
+    #       bit 1).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Analysis field MeterCTDirection (HR 251: bits 0-2 phases A-C, bit 5 always set). Only from
+    #       FAAB-1Exx, and only with Grid meter brand WattNode: off until *Grid meter CT read* works, and
+    #       edits are refused
+    id: MeterCTDirection_b1
+    name: 'Grid meter CT phase B reverse'
+    icon: mdi:swap-horizontal
+    entity_category: config
+    optimistic: false
+    turn_on_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x1E << 8))) { id(refuse_too_old).execute(248); return; }
+          if (!id(meter_ct_read)) { ESP_LOGW("lxp", "HR 248-251 not written: read them first (Grid meter CT read)"); return; }
+          if ((((uint16_t) id(hr001_internal).state & 0x0006) >> 1) != 1) { ESP_LOGW("lxp", "HR 248-251 not written: Grid meter brand isn't WattNode"); return; }
+          id(meter_ct)[3] |= 0x02;
+          id(meter_ct_write).execute();
+          id(MeterCTDirection_b1).publish_state(true);
+    turn_off_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x1E << 8))) { id(refuse_too_old).execute(248); return; }
+          if (!id(meter_ct_read)) { ESP_LOGW("lxp", "HR 248-251 not written: read them first (Grid meter CT read)"); return; }
+          if ((((uint16_t) id(hr001_internal).state & 0x0006) >> 1) != 1) { ESP_LOGW("lxp", "HR 248-251 not written: Grid meter brand isn't WattNode"); return; }
+          id(meter_ct)[3] &= ~0x02;
+          id(meter_ct_write).execute();
+          id(MeterCTDirection_b1).publish_state(false);
+  - platform: template
+    # what: Turns the direction of a phase of a WattNode meter round: one bit per phase. Phase C (HR 251
+    #       bit 2).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Analysis field MeterCTDirection (HR 251: bits 0-2 phases A-C, bit 5 always set). Only from
+    #       FAAB-1Exx, and only with Grid meter brand WattNode: off until *Grid meter CT read* works, and
+    #       edits are refused
+    id: MeterCTDirection_b2
+    name: 'Grid meter CT phase C reverse'
+    icon: mdi:swap-horizontal
+    entity_category: config
+    optimistic: false
+    turn_on_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x1E << 8))) { id(refuse_too_old).execute(248); return; }
+          if (!id(meter_ct_read)) { ESP_LOGW("lxp", "HR 248-251 not written: read them first (Grid meter CT read)"); return; }
+          if ((((uint16_t) id(hr001_internal).state & 0x0006) >> 1) != 1) { ESP_LOGW("lxp", "HR 248-251 not written: Grid meter brand isn't WattNode"); return; }
+          id(meter_ct)[3] |= 0x04;
+          id(meter_ct_write).execute();
+          id(MeterCTDirection_b2).publish_state(true);
+    turn_off_action:
+      - lambda: |-
+          if (!(id(hr009_internal).state >= (0x1E << 8))) { id(refuse_too_old).execute(248); return; }
+          if (!id(meter_ct_read)) { ESP_LOGW("lxp", "HR 248-251 not written: read them first (Grid meter CT read)"); return; }
+          if ((((uint16_t) id(hr001_internal).state & 0x0006) >> 1) != 1) { ESP_LOGW("lxp", "HR 248-251 not written: Grid meter brand isn't WattNode"); return; }
+          id(meter_ct)[3] &= ~0x04;
+          id(meter_ct_write).execute();
+          id(MeterCTDirection_b2).publish_state(false);

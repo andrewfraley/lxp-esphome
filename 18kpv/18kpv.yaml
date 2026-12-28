@@ -35,6 +35,8 @@
 #   <id>_internal: false publishes an entity that not every model publishes; the ones not
 #   listed stay internal.  The rest are the 18kPV's own ranges, units and addresses.
 # - 18kpv_only.yaml, the few entities only this model has, or has too differently to share.
+# - 18kpv_newer.yaml, settings from firmware after FAAB-1Bxx; 18kpv_weekly.yaml, the weekly schedule; and
+#   18kpv_meter_ct.yaml, the WattNode meter's CTs. Each needs handling of its own, said at its top.
 
 substitutions:
   # Set these in dongle.yaml to call the device something else.
@@ -43,6 +45,9 @@ substitutions:
 
   # Any device (../common/core.yaml).
   SN_internal: false
+
+  # Whose limits the ranges follow (../common/number_range.h).
+  range_model: M18KPV
 
   # The groups of entities (../common/) that it has.
   supports_inverter_core: true
@@ -71,13 +76,14 @@ substitutions:
   # Not: ac_first, bus_negative, fans, load_calc.
 
   # Battery (../common/battery.yaml).
+  BatParallelNum_internal: false
   CycleCnt_BMS_since: 0x13  # status bits before FAAB-13xx
 
   # Battery setup (../common/battery_setup.yaml).
   FunctionEn1_ubChgLastEn_internal: false
   ChargeVoltRef_holding_min: 50  # manual silent, firmware enforces 50
   ChargeVoltRef_holding_max: 59  # manual silent, firmware enforces 59
-  ChargeCurr_max: 250  # manual says 250, firmware enforces 250
+  ChargeCurr_max: 250  # manual says 250, firmware enforces 250 at most
   FloatChargeVolt_min: 50  # manual silent, firmware enforces 50
   FloatChargeVolt_max: 59  # manual silent, firmware enforces 59
   SystemChargeVoltLimit_min: 40  # manual silent, firmware enforces 40
@@ -107,7 +113,7 @@ substitutions:
   VbatStartDerating_internal: false
   CutVoltForDischg_max: 52  # manual says 52, firmware enforces 56
   DischgCurr_min: 0  # manual says 0, firmware enforces 0
-  DischgCurr_max: 250  # manual says 250, firmware enforces 250
+  DischgCurr_max: 250  # manual says 250, firmware enforces 250 at most
   EOD_min: 0  # manual says 0, firmware enforces 0
   EOD_max: 90  # manual says 90, firmware enforces 90
   SOCLowLimitForEPSDischg_max: 90  # manual says 90, firmware enforces 90
@@ -139,6 +145,7 @@ substitutions:
   GenChgEndVolt_max: 59  # manual says 59, firmware enforces 59
 
   # Grid (../common/grid.yaml).
+  FuncEn_NeutralDetectEn_internal: false
   Ptogrid_internal: false
   Etogrid_day_internal: false
   Etogrid_all_internal: false
@@ -161,8 +168,9 @@ substitutions:
     '6000:1': 4
   wCT_PowerOffset_min: -1000  # manual silent, firmware enforces nothing, EG4's site and app say -1000
   wCT_PowerOffset_max: 1000  # manual silent, firmware enforces nothing, EG4's site and app say 1000
-  MaxGridInputPower_max: 24  # internal here; the factory takes any value
-  MaxGridInputPower_kw_since: 0  # internal here; 0.1 kW
+  MaxGridInputPower_internal: false
+  MaxGridInputPower_max: 6553.5  # manual silent, firmware enforces nothing, EG4's site says 6553.5 (no limit)
+  MaxGridInputPower_kw_since: 0  # 0.1 kW on every version
   MaxBackFlow_max: 25.5  # manual says 25.5, firmware enforces 25.5
   VgridL1N_internal: false
   VgridL2N_internal: false
@@ -193,12 +201,13 @@ substitutions:
   ACChgStartVolt_min: 40  # manual says 40, firmware enforces 40
   ACChgStartVolt_max: 57  # manual says 57, firmware enforces 57
   ACChgEndVolt_min: 42  # manual says 42, firmware enforces 42
-  ACChgStartSOC_min: 0  # manual says 0, firmware enforces 0
+  ACChgStartSOC_min: 5  # manual says 0, firmware takes 0 but a restart makes it 5
   ACChgBatCurrent_max: 250  # internal here; not a proven range
-  ACChgPowerCMD_max: 12  # manual says 25.5, firmware enforces 12
+  ACChgPowerCMD_max: 12  # manual says 25.5, firmware enforces 12 at most, by rating
   ACChgEndVolt_max: 59  # manual says 59, firmware enforces 59
 
   # AC couple (../common/ac_couple.yaml).
+  ACCoupleFlow_internal: false
   ACCoupleStartSOC_max: 99  # manual says 99, firmware enforces 100
   ACCoupleEndSOC_min: 1  # manual says 0, firmware enforces 1
   ACCoupleEndSOC_max: 100  # manual says 100, firmware enforces 255
@@ -225,12 +234,12 @@ substitutions:
   webui_generator_power: GenPower
 
   # PV charge priority (../common/pv_charge_priority.yaml).
-  ChgFirstPowerCMD_max: 12  # manual says 25.5, firmware enforces 12
+  ChgFirstPowerCMD_max: 12  # manual says 25.5, firmware enforces 12 at most, by rating
   PVChgFirstStopVolt_min: 48  # manual says 48, firmware enforces 48
   PVChgFirstStopVolt_max: 59  # manual says 59, firmware enforces 59
 
   # Forced discharge (../common/forced_discharge.yaml).
-  ForcedDischgPowerCMD_max: 12  # manual says 25.5, firmware enforces 12
+  ForcedDischgPowerCMD_max: 12  # manual says 25.5, firmware enforces 12 at most, by rating
   ForcedDischgStopVolt_min: 40  # manual says 40, firmware enforces 40
   ForcedDischgStopVolt_max: 56  # manual says 56, firmware enforces 56
 
@@ -284,6 +293,7 @@ substitutions:
   MasterOrSlave_human_internal: false
 
   # EPS (../common/eps.yaml).
+  EpsRetryCountdown_internal: false
   FuncEn_EPSEn_internal: false
   FuncEn_SWSeamlesslyEn_internal: false
   EPSVoltageSet_options:
@@ -300,6 +310,11 @@ substitutions:
   EepsL2N_all_internal: false
   FunctionEn1_ubPVGridOffEn_internal: false
 
+  # Inverter core (../common/inverter_core.yaml).
+  GridBossEnable_internal: false
+
 packages:
   only: !include 18kpv_only.yaml
   newer: !include 18kpv_newer.yaml
+  weekly: !include 18kpv_weekly.yaml
+  meter_ct: !include 18kpv_meter_ct.yaml

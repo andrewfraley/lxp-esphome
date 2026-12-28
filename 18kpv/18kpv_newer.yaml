@@ -5,7 +5,8 @@
 # what).  Reading these registers there is harmless: they answer 0, or repeat the value before.  The comparison is false
 # too while HR 9 hasn't been read, as its state is NAN.
 #
-# Not here: the weekly schedule (HR 500-723), which older firmware refuses to have read (docs/UNPUBLISHED.md).
+# Not here: the weekly schedule (HR 500-723), which older firmware refuses to have read: it has its own
+# controller, in 18kpv_weekly.yaml.
 
 sensor:
   # what: Internal copy of the whole HR 269 word, as the source of OffGridT1Start.
@@ -53,6 +54,7 @@ number:
     # note: Only from FAAB-2Axx: unknown before, and writes are refused
     # note: On older firmware, *Forced discharge power limit* serves all three windows. From
     #       FAAB-2Axx it is only for P1
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: ForcedDischgPowerP2
     name: 'Forced discharge P2 power limit'
     icon: mdi:battery-arrow-down
@@ -68,6 +70,11 @@ number:
     step: 0.1
     multiply: 10
     lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
       return id(hr009_internal).state >= (0x2A << 8) ? x : NAN;
     write_lambda: |-
       if (id(hr009_internal).state >= (0x2A << 8)) id(write_holding).execute(item->write_address(), lroundf(x * 10));
@@ -133,6 +140,7 @@ number:
     # note: Only from FAAB-2Axx: unknown before, and writes are refused
     # note: On older firmware, *Forced discharge power limit* serves all three windows. From
     #       FAAB-2Axx it is only for P1
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: ForcedDischgPowerP3
     name: 'Forced discharge P3 power limit'
     icon: mdi:battery-arrow-down
@@ -148,6 +156,11 @@ number:
     step: 0.1
     multiply: 10
     lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
       return id(hr009_internal).state >= (0x2A << 8) ? x : NAN;
     write_lambda: |-
       if (id(hr009_internal).state >= (0x2A << 8)) id(write_holding).execute(item->write_address(), lroundf(x * 10));
@@ -212,6 +225,7 @@ number:
     # note: Only from FAAB-2Axx: unknown before, and writes are refused
     # note: On older firmware, *PV charge priority power limit* serves all three windows. From
     #       FAAB-2Axx it is only for P1
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: ChgFirstPowerP2
     name: 'PV charge priority P2 power limit'
     icon: mdi:battery-arrow-up
@@ -227,6 +241,11 @@ number:
     step: 0.1
     multiply: 10
     lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
       return id(hr009_internal).state >= (0x2A << 8) ? x : NAN;
     write_lambda: |-
       if (id(hr009_internal).state >= (0x2A << 8)) id(write_holding).execute(item->write_address(), lroundf(x * 10));
@@ -291,6 +310,7 @@ number:
     # note: Only from FAAB-2Axx: unknown before, and writes are refused
     # note: On older firmware, *PV charge priority power limit* serves all three windows. From
     #       FAAB-2Axx it is only for P1
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: ChgFirstPowerP3
     name: 'PV charge priority P3 power limit'
     icon: mdi:battery-arrow-up
@@ -306,6 +326,11 @@ number:
     step: 0.1
     multiply: 10
     lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
       return id(hr009_internal).state >= (0x2A << 8) ? x : NAN;
     write_lambda: |-
       if (id(hr009_internal).state >= (0x2A << 8)) id(write_holding).execute(item->write_address(), lroundf(x * 10));
@@ -370,6 +395,7 @@ number:
     # note: Only from FAAB-2Axx: unknown before, and writes are refused
     # note: Used only while *AC charge timing* is *Time windows and start threshold*. Otherwise the P1
     #       setting serves all three windows
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: ACChgPowerP2
     name: 'AC charge P2 power limit'
     icon: mdi:battery-charging-high
@@ -385,6 +411,11 @@ number:
     step: 0.1
     multiply: 10
     lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
       return id(hr009_internal).state >= (0x2A << 8) ? x : NAN;
     write_lambda: |-
       if (id(hr009_internal).state >= (0x2A << 8)) id(write_holding).execute(item->write_address(), lroundf(x * 10));
@@ -513,6 +544,7 @@ number:
     # note: Only from FAAB-2Axx: unknown before, and writes are refused
     # note: Used only while *AC charge timing* is *Time windows and start threshold*. Otherwise the P1
     #       setting serves all three windows
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: ACChgPowerP3
     name: 'AC charge P3 power limit'
     icon: mdi:battery-charging-high
@@ -528,6 +560,11 @@ number:
     step: 0.1
     multiply: 10
     lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
       return id(hr009_internal).state >= (0x2A << 8) ? x : NAN;
     write_lambda: |-
       if (id(hr009_internal).state >= (0x2A << 8)) id(write_holding).execute(item->write_address(), lroundf(x * 10));
@@ -696,6 +733,30 @@ switch:
       id(write_holding_bits).execute(item->write_address(), 0x4000, x ? 0x4000 : 0);
       item->publish_state(x);
       return {};
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: Varies the power of AC charge at random, minute by minute, between 2 % and the set power.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Only from FAAB-21xx: off before, and writes are refused
+    # note: While AC charge runs, a new random cap on its power each minute, from 2 % up to *AC charge
+    #       power limit* (HR 66). With that at 2 % or less it does nothing. EG4's page for this model
+    #       calls it Sporadic Charge
+    id: SporadicCharge
+    name: "AC charge sporadic"
+    icon: mdi:battery-charging-high
+    entity_category: config
+    register_type: holding
+    address: 233
+    bitmask: 0x1000
+    lambda: |-
+      return id(hr009_internal).state >= (0x21 << 8) && x;
+    write_lambda: |-
+      // HR 233 packs other settings: write_holding_bits changes only this bit.
+      if (id(hr009_internal).state >= (0x21 << 8)) id(write_holding_bits).execute(item->write_address(), 0x1000, x ? 0x1000 : 0);
+      else id(refuse_too_old).execute(item->write_address());
+      item->publish_state(x);
+      return {};
+
 
 datetime:
   - platform: template
@@ -1040,3 +1101,35 @@ datetime:
           uint16_t w = (uint16_t) (x.hour | (x.minute << 8));
           id(write_holding).execute(375, w);
           id(hr375_internal).publish_state(w);
+
+select:
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: What the RS-485 port for the external meter is used for.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/generated/newer-registers.md#18kpv
+    # note: Only from FAAB-2Axx: unknown before, and writes are refused
+    # note: 0 Modbus communication, 3 production meter. As a production meter, only its energy totals are
+    #       read (IR 252-255). EG4's page offers it only while *CT or meter* (HR 1 bit 0) is CT. Codes 1
+    #       and 2 have no known use and show nothing
+    id: MeterPortUse
+    name: 'Meter port use'
+    icon: mdi:meter-electric
+    entity_category: config
+    address: 335
+    value_type: U_WORD
+    optionsmap:
+      'Modbus communication': 0
+      'Production meter': 3
+    lambda: |-
+      if (!(id(hr009_internal).state >= (0x2A << 8))) return {};
+      switch ((x & 0x000F) >> 0) {
+        case 0: return std::string("Modbus communication");
+        case 3: return std::string("Production meter");
+      }
+      return {};
+    write_lambda: |-
+      // HR 335 packs other settings: write_holding_bits changes only these bits.
+      if (id(hr009_internal).state >= (0x2A << 8)) id(write_holding_bits).execute(item->write_address(), 0x000F, value);
+      else id(refuse_too_old).execute(item->write_address());
+      item->publish_state(x);
+      return {};

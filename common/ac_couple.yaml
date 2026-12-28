@@ -14,7 +14,7 @@
 # inverter_core.yaml.
 #
 # Whether the thresholds are SOC or voltage comes from Battery discharge control based on
-# (discharge.yaml) on the 12000XP and 6000XP.  What picks them on the 18kPV isn't traced.
+# (discharge.yaml) on the 12000XP, 6000XP and 18kPV.  The XR 60 isn't checked.
 #
 # Smart load, which shares the port, is in smart_load.yaml.  The 18kPV's IR 123, which
 # also carries the AC-coupled power, is in generator.yaml.
@@ -23,6 +23,8 @@ substitutions:
   ACInputType_b2_internal: true
   Eaccouple_day_internal: true
   Eaccouple_all_internal: true
+  ACCoupleFlow_internal: true
+
 
 sensor:
   - platform: modbus_controller
@@ -39,6 +41,8 @@ sensor:
     # note: Other ESPHome projects may have labeled this Pac_couple
     # note: 18kPV: unsigned by construction (inbound magnitude only). Same value as IR 123 while
     #       AC couple is enabled
+    # note: 18kPV: keeps its last value while the inverter's own screen shows a settings page (lxp-firmware
+    #       docs/31 Q90)
     # note: 6000XP: provisional user override in the analysis. Not checked on a real unit yet on any
     #       model
     id: Paccouple
@@ -115,6 +119,29 @@ binary_sensor:
     register_type: read
     address: 77
     bitmask: 0x0004
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: Set while AC couple is active and its power (IR 153) isn't 0. The name is ours. **18kPV:**
+    #       More than 135 W from the AC couple, and the settings allow it. Off-grid only while the
+    #       battery may take it (HR 220-223). **XR 60:** Only on App 0x06: more than about 135 W flows
+    #       in at the generator port with AC couple on. On 0x07 it is always 0.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#18kpv
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#xr-60
+    # note: The analysis names the register (ACInputType) but not this bit; ACCoupleFlow is its own row
+    # note: Published on the 12000XP, 18kPV and XR 60. Internal on the 6000XP, where it is rated low
+    # note: XR 60: only App 0x06 sets it; from 0x07 it stays off whatever flows
+    # note: Mostly repeats *AC couple active* with *AC couple power* above 0; kept by owner decision
+    #       (2026-12), as it is the only flag of its own for power flowing in from the AC couple
+    id: ACCoupleFlow
+    internal: ${ACCoupleFlow_internal}
+    name: "AC couple power present"
+    icon: mdi:solar-power-variant
+    entity_category: diagnostic
+    register_type: read
+    address: 77
+    bitmask: 0x0002
+
 
 number:
   - platform: modbus_controller
@@ -150,14 +177,14 @@ number:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: AC coupling stops when SOC is at or above this, 1 %, default 90 (12000XP, 6000XP; 6000XP
-    #       writes HR 220-101). On the 18kPV the default is 255 and writes are 101-255; whether that
-    #       means "off" is not settled.
+    #       writes HR 220-101). On the 18kPV the default is 255 and writes are 101-255. Above 100
+    #       means never.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#xr-60
     # note: 18kPV: the factory default is 255, above this range, so it can't be set back from here
-    # note: 6000XP: what 101 means isn't traced
+    # note: 6000XP: 101 means never
     id: ACCoupleEndSOC
     name: 'AC couple end SOC'
     icon: mdi:solar-power-variant

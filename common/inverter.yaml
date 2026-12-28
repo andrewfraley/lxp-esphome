@@ -13,6 +13,8 @@
 substitutions:
   Tinner_internal: true
   T1_internal: true
+  PF_internal: true
+
 
 sensor:
   - platform: modbus_controller
@@ -222,8 +224,8 @@ sensor:
     modbus_controller_id: inverter_1
     # what: A board temperature in whole °C, signed (the inverter holds it at 0.1 °C; the register
     #       truncates). 12000XP: not served (constant 0). 18kPV: the LCD's T0, the low-voltage (BDC)
-    #       board, so not the Modbus PDF's "internal ring". 6000XP: a temperature from the USART1
-    #       frame; which sensor isn't traced.
+    #       board, so not the Modbus PDF's "internal ring". 6000XP: a sensor of the PV controller
+    #       board.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md#xr-60
     # note: Other ESPHome projects may have labeled this temp_internal, lux_internal_temp or
@@ -319,3 +321,28 @@ sensor:
     state_class: measurement
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: Power factor, encoded in two ranges by the Modbus PDF: 0-1000 is x / 1000, and 1000-2000 is
+    #       (1000 - x) / 1000, taken as the other sign. The encoding is untested on the inverters with a
+    #       screen.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/inverter-power.md#xr-60
+    # note: Published on the XR 60. Internal elsewhere: always 0 on the 12000XP and 6000XP, and a fixed
+    #       2000 on the 18kPV, not a measurement
+    # note: Decoded as the Modbus PDF says: 1500 reads -0.500
+    id: PF
+    name: 'Inverter power factor'
+    internal: ${PF_internal}
+    icon: mdi:angle-acute
+    entity_category: diagnostic
+    register_type: read
+    address: 19
+    value_type: U_WORD
+    device_class: power_factor
+    state_class: measurement
+    accuracy_decimals: 3
+    lambda: |-
+      // 0-1000 is x / 1000; 1000-2000 is (1000 - x) / 1000.  The filter divides.
+      return x <= 1000 ? x : 1000.0f - x;
+    filters: [{multiply: 0.001}]
+

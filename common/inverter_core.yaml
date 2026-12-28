@@ -12,6 +12,8 @@
 substitutions:
   FunctionEn1_b7_internal: true
   FunctionEn1_b14_internal: true
+  GridBossEnable_internal: true
+
 
 text_sensor:
   - platform: template
@@ -79,7 +81,23 @@ sensor:
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#18kpv
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#6000xp
   # note: Whole-register copy for read-modify-write
-  - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr110_internal, name: 'HR 110 internal', internal: true, register_type: holding, address: 110, value_type: U_WORD, accuracy_decimals: 0}
+  # note: Bit 3 moves the ranges of HR 101 and 102, which are read before it (common/number_range.h): a change reads
+  #       the settings again
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    id: hr110_internal
+    name: 'HR 110 internal'
+    internal: true
+    register_type: holding
+    address: 110
+    value_type: U_WORD
+    accuracy_decimals: 0
+    on_value:
+      - lambda: |-
+          static int last = -1;
+          const int shared = (int) x & 0x0008;
+          if (shared != last) id(hold_refresh).execute();
+          last = shared;
   # what: Internal copy of the whole HR 120 word, for read-modify-write of its fields or as a
   #       template source (HalfHourACChrStartEn, ACChargeType, DischgCtrlType, OnGridEODType,
   #       GenChargeType).
@@ -165,9 +183,13 @@ switch:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: Green function (idle power saving) enable, not named by the Modbus PDF. 12000XP HMI and
-    #       6000XP manual. The 60 W / 10 min cut-off is not traced.
+    #       6000XP manual. Off grid only: the output goes off after 10 s under 2.5 W (12000XP) or 1 W
+    #       (6000XP), then tests for a load every 3 s. The manuals' 60 W and 10 min aren't in the
+    #       firmware.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#6000xp
+    # note: ⚠️ 12000XP and 6000XP: off grid, small loads such as chargers or a router on standby can lose
+    #       power
     # note: Other ESPHome projects may have labeled this green_mode or flag_green_mode
     # note: The analysis names the register (FunctionEn1) but not this bit, hence _b14
     # note: Published on the 12000XP and 6000XP. Internal on the 18kPV, where the same
@@ -188,6 +210,36 @@ switch:
       id(hr110_internal).publish_state(word);
       item->publish_state(x);
       return {};
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: Says that EG4's smart port box is connected, by the name EG4's apps give it. **18kPV:**
+    #       EG4 Connect calls it GridBOSS Enable.  From App 0x1E it only stays on with DSP firmware
+    #       0x1D or later, on a single or master unit. It tells the DSP (0x1E and up) that a GridBOSS
+    #       is there. Also a switch on the inverter's own screen (Advanced, page 2, Grid Boss). **XR
+    #       60:** EG4 Connect calls it GridBOSS Enable. What it switches isn't traced.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#18kpv
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#xr-60
+    # note: Published on the 18kPV and XR 60. Internal on the 12000XP and 6000XP, where HR 226 bit 10
+    #       means something else
+    # note: Turn it on only with a GridBOSS wired to the inverter
+    # note: ⚠️ 18kPV: a 0 written to bit 10 comes back on while the DSP reports a GridBOSS
+    id: GridBossEnable
+    name: 'GridBOSS'
+    internal: ${GridBossEnable_internal}
+    icon: mdi:home-switch-outline
+    entity_category: config
+    register_type: holding
+    address: 226
+    bitmask: 0x0400
+    write_lambda: |-
+      // HR 226 packs other settings: write_holding_bits changes only these bits.
+      if (std::isnan(id(hr226_internal).state)) { ESP_LOGW("lxp", "HR 226 not read yet"); return {}; }
+      uint16_t word = ((uint16_t) id(hr226_internal).state & ~0x0400) | ((((uint16_t) (x ? 1 : 0)) << 10) & 0x0400);
+      id(write_holding_bits).execute(item->write_address(), 0x0400, word);
+      id(hr226_internal).publish_state(word);
+      item->publish_state(x);
+      return {};
+
 
 button:
   - platform: template

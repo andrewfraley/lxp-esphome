@@ -8,6 +8,43 @@
 #
 # The nominal frequency (HR 91) is EPSFreqSet in eps.yaml: on the 18kPV it is the rated grid frequency too.
 
+sensor:
+  # what: Internal copy of the whole HR 91 word, as a template source (EPSFreqSet).
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/off-grid-output.md#18kpv
+  # note: For the ranges of HR 27 and 28, which are read before it: a change reads the settings again
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    id: hr091_internal
+    name: 'HR 91 internal'
+    internal: true
+    register_type: holding
+    address: 91
+    value_type: U_WORD
+    accuracy_decimals: 0
+    on_value:
+      - lambda: |-
+          static float last = NAN;
+          if (x != last) id(hold_refresh).execute();
+          last = x;
+  # what: Internal copy of the whole HR 205 word, as a template source (GridType).
+  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid.md#18kpv
+  # note: For the ranges of the grid voltage limits, which are read before it: a change reads the settings
+  #       again
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    id: hr205_internal
+    name: 'HR 205 internal'
+    internal: true
+    register_type: holding
+    address: 205
+    value_type: U_WORD
+    accuracy_decimals: 0
+    on_value:
+      - lambda: |-
+          static float last = NAN;
+          if (x != last) id(hold_refresh).execute();
+          last = x;
+
 number:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
@@ -74,6 +111,8 @@ number:
     #       this range
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, where nothing in the
     #       firmware was found to use it
+    # note: The range follows the grid's nominal voltage: 230 V, or on US hardware 240, 208 or 220 V by HR 205
+    #       (common/number_range.h)
     id: GridVoltConnLow
     name: 'Grid connect voltage low'
     icon: mdi:transmission-tower
@@ -85,9 +124,15 @@ number:
     device_class: voltage
     mode: box
     min_value: 0  # manual silent, firmware enforces 0
-    max_value: 229.9  # manual silent, firmware enforces 229.9
+    max_value: 239.9  # manual silent, firmware enforces 239.9 at most
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_volts(id(hr001_internal).state, id(hr205_internal).state);
+      if (range.limit(NAN, middle - 0.1f)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);
@@ -102,6 +147,8 @@ number:
     #       this range
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, where nothing in the
     #       firmware was found to use it
+    # note: The range follows the grid's nominal voltage: 230 V, or on US hardware 240, 208 or 220 V by HR 205
+    #       (common/number_range.h)
     id: GridVoltConnHigh
     name: 'Grid connect voltage high'
     icon: mdi:transmission-tower
@@ -112,10 +159,16 @@ number:
     unit_of_measurement: 'V'
     device_class: voltage
     mode: box
-    min_value: 230.1  # manual silent, firmware enforces 230.1
+    min_value: 208.1  # manual silent, firmware enforces 208.1 at least
     max_value: 320  # manual silent, firmware enforces 320
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_volts(id(hr001_internal).state, id(hr205_internal).state);
+      if (range.limit(middle + 0.1f, NAN)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);
@@ -131,6 +184,7 @@ number:
     #       this range
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, where nothing in the
     #       firmware was found to use it
+    # note: From FAAB-23xx the range follows the nominal frequency (common/number_range.h)
     id: GridFreqConnLow
     name: 'Grid connect frequency low'
     icon: mdi:transmission-tower
@@ -145,6 +199,12 @@ number:
     max_value: 59.99  # manual silent, firmware enforces 59.99
     step: 0.01
     multiply: 100
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_hertz(id(hr009_internal).state, id(hr091_internal).state);
+      if (range.limit(NAN, middle - 0.01f)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 100));
       item->publish_state(x);
@@ -160,6 +220,7 @@ number:
     #       this range
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, where nothing in the
     #       firmware was found to use it
+    # note: From FAAB-23xx the range follows the nominal frequency (common/number_range.h)
     id: GridFreqConnHigh
     name: 'Grid connect frequency high'
     icon: mdi:transmission-tower
@@ -174,6 +235,12 @@ number:
     max_value: 67  # manual silent, firmware enforces 67
     step: 0.01
     multiply: 100
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_hertz(id(hr009_internal).state, id(hr091_internal).state);
+      if (range.limit(middle + 0.01f, NAN)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 100));
       item->publish_state(x);
@@ -188,6 +255,8 @@ number:
     #       the factory refuses a write that breaks the order.
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, where nothing in the
     #       firmware was found to use it
+    # note: The range follows the grid's nominal voltage: 230 V, or on US hardware 240, 208 or 220 V by HR 205
+    #       (common/number_range.h)
     id: GridVoltLimit1Low
     name: 'Grid trip under-voltage 1 (LV1)'
     icon: mdi:transmission-tower-off
@@ -199,9 +268,15 @@ number:
     device_class: voltage
     mode: box
     min_value: 0  # manual silent, firmware enforces 0
-    max_value: 229.9  # manual silent, firmware enforces 229.9
+    max_value: 239.9  # manual silent, firmware enforces 239.9 at most
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_volts(id(hr001_internal).state, id(hr205_internal).state);
+      if (range.limit(NAN, middle - 0.1f)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);
@@ -247,6 +322,8 @@ number:
     #       the factory refuses a write that breaks the order.
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, where nothing in the
     #       firmware was found to use it
+    # note: The range follows the grid's nominal voltage: 230 V, or on US hardware 240, 208 or 220 V by HR 205
+    #       (common/number_range.h)
     id: GridVoltLimit1High
     name: 'Grid trip over-voltage 1 (HV1)'
     icon: mdi:transmission-tower-off
@@ -257,10 +334,16 @@ number:
     unit_of_measurement: 'V'
     device_class: voltage
     mode: box
-    min_value: 230.1  # manual silent, firmware enforces 230.1
+    min_value: 208.1  # manual silent, firmware enforces 208.1 at least
     max_value: 320  # manual silent, firmware enforces 320
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_volts(id(hr001_internal).state, id(hr205_internal).state);
+      if (range.limit(middle + 0.1f, NAN)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);
@@ -306,6 +389,8 @@ number:
     #       the factory refuses a write that breaks the order.
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, where nothing in the
     #       firmware was found to use it
+    # note: The range follows the grid's nominal voltage: 230 V, or on US hardware 240, 208 or 220 V by HR 205
+    #       (common/number_range.h)
     id: GridVoltLimit2Low
     name: 'Grid trip under-voltage 2 (LV2)'
     icon: mdi:transmission-tower-off
@@ -317,9 +402,15 @@ number:
     device_class: voltage
     mode: box
     min_value: 0  # manual silent, firmware enforces 0
-    max_value: 229.9  # manual silent, firmware enforces 229.9
+    max_value: 239.9  # manual silent, firmware enforces 239.9 at most
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_volts(id(hr001_internal).state, id(hr205_internal).state);
+      if (range.limit(NAN, middle - 0.1f)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);
@@ -365,6 +456,8 @@ number:
     #       the factory refuses a write that breaks the order.
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, where nothing in the
     #       firmware was found to use it
+    # note: The range follows the grid's nominal voltage: 230 V, or on US hardware 240, 208 or 220 V by HR 205
+    #       (common/number_range.h)
     id: GridVoltLimit2High
     name: 'Grid trip over-voltage 2 (HV2)'
     icon: mdi:transmission-tower-off
@@ -375,10 +468,16 @@ number:
     unit_of_measurement: 'V'
     device_class: voltage
     mode: box
-    min_value: 230.1  # manual silent, firmware enforces 230.1
+    min_value: 208.1  # manual silent, firmware enforces 208.1 at least
     max_value: 320  # manual silent, firmware enforces 320
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_volts(id(hr001_internal).state, id(hr205_internal).state);
+      if (range.limit(middle + 0.1f, NAN)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);
@@ -424,6 +523,8 @@ number:
     #       the factory refuses a write that breaks the order.
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, where nothing in the
     #       firmware was found to use it
+    # note: The range follows the grid's nominal voltage: 230 V, or on US hardware 240, 208 or 220 V by HR 205
+    #       (common/number_range.h)
     id: GridVoltLimit3Low
     name: 'Grid trip under-voltage 3 (LV3)'
     icon: mdi:transmission-tower-off
@@ -435,9 +536,15 @@ number:
     device_class: voltage
     mode: box
     min_value: 0  # manual silent, firmware enforces 0
-    max_value: 229.9  # manual silent, firmware enforces 229.9
+    max_value: 239.9  # manual silent, firmware enforces 239.9 at most
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_volts(id(hr001_internal).state, id(hr205_internal).state);
+      if (range.limit(NAN, middle - 0.1f)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);
@@ -483,6 +590,8 @@ number:
     #       the factory refuses a write that breaks the order.
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, where nothing in the
     #       firmware was found to use it
+    # note: The range follows the grid's nominal voltage: 230 V, or on US hardware 240, 208 or 220 V by HR 205
+    #       (common/number_range.h)
     id: GridVoltLimit3High
     name: 'Grid trip over-voltage 3 (HV3)'
     icon: mdi:transmission-tower-off
@@ -493,10 +602,16 @@ number:
     unit_of_measurement: 'V'
     device_class: voltage
     mode: box
-    min_value: 230.1  # manual silent, firmware enforces 230.1
+    min_value: 208.1  # manual silent, firmware enforces 208.1 at least
     max_value: 320  # manual silent, firmware enforces 320
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_volts(id(hr001_internal).state, id(hr205_internal).state);
+      if (range.limit(middle + 0.1f, NAN)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);
@@ -545,6 +660,8 @@ number:
     #       this range
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, which don't serve it (they
     #       read 0)
+    # note: The range follows the grid's nominal voltage: 230 V, or on US hardware 240, 208 or 220 V by HR 205
+    #       (common/number_range.h)
     id: GridVoltMovAvgHigh
     name: 'Grid trip over-voltage, moving average'
     icon: mdi:transmission-tower-off
@@ -555,10 +672,16 @@ number:
     unit_of_measurement: 'V'
     device_class: voltage
     mode: box
-    min_value: 230.1  # manual silent, firmware enforces 230.1
+    min_value: 208.1  # manual silent, firmware enforces 208.1 at least
     max_value: 320  # manual silent, firmware enforces 320
     step: 0.1
     multiply: 10
+    lambda: |-
+      // Offer what the inverter takes on this grid (common/number_range.h).
+      static lxp::Range range(item);
+      const float middle = lxp::grid_volts(id(hr001_internal).state, id(hr205_internal).state);
+      if (range.limit(middle + 0.1f, NAN)) id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x * 10));
       item->publish_state(x);
@@ -1017,6 +1140,8 @@ select:
     #       no option: the Monitor Center calls it 220/127 V
     # note: Published on the 18kPV. Left out on the 12000XP and 6000XP, which don't serve it (they
     #       read 0)
+    # note: ⚠️ 18kPV: any write restarts the inverter, and a change replaces the grid protection
+    #       limits
     id: GridType
     name: 'Grid nominal voltage'
     icon: mdi:transmission-tower
@@ -1066,6 +1191,8 @@ select:
     # note: Left out: 26-31 (Regulation 1-6), which load limits for a 60 Hz grid on a 50 Hz inverter. On
     #       FAAB-27xx and later 26 and 27 load CGC's and VDE 0126's limits, but the Monitor Center calls
     #       them Poland and Spain. 10 on US hardware from FAAB-1Fxx, a 50 Hz standard with no sure name
+    # note: ⚠️ 18kPV: any write restarts the inverter, and a change replaces the grid protection
+    #       limits
     id: GridRegulation
     name: 'Grid regulation profile'
     icon: mdi:transmission-tower
@@ -1150,5 +1277,29 @@ select:
       'Dynamic volt-var curve': 7
     write_lambda: |-
       id(write_holding).execute(item->write_address(), value);
+      item->publish_state(x);
+      return {};
+
+switch:
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1_hold
+    # what: Lowers the power at high grid frequency, by the Modbus PDF. **18kPV:** Off, power isn't
+    #       lowered at high frequency (HR 115, 124, 136).
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#18kpv
+    # note: 18kPV only, the one model that loads this file. Its limits (HR 115, 124, 136) are rated
+    #       medium, so they aren't published
+    id: FuncEn_OVFLoadDerateEn
+    name: 'Over-frequency derating'
+    icon: mdi:sine-wave
+    entity_category: config
+    register_type: holding
+    address: 21
+    bitmask: 0x0002
+    write_lambda: |-
+      // HR 21 packs other settings: write_holding_bits changes only these bits.
+      if (std::isnan(id(hr021_internal).state)) { ESP_LOGW("lxp", "HR 21 not read yet"); return {}; }
+      uint16_t word = ((uint16_t) id(hr021_internal).state & ~0x0002) | ((((uint16_t) (x ? 1 : 0)) << 1) & 0x0002);
+      id(write_holding_bits).execute(item->write_address(), 0x0002, word);
+      id(hr021_internal).publish_state(word);
       item->publish_state(x);
       return {};

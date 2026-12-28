@@ -40,8 +40,9 @@ number:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-setup.md#xr-60
     # note: Other ESPHome projects may have labeled this discharge_current_limit
-    # note: 6000XP: the 10 A minimum is the v1.7.3 manual's. Its 140 A top is above what the
-    #       inverter takes, and v1.6.3 and the Lux manual give 110 A
+    # note: 6000XP: the 10 A minimum is the v1.7.3 manual's. Its 140 A top is what
+    #       the firmware takes with the larger ratings; the others stop at 110 A, as in v1.6.3 and the Lux manual
+    # note: The range follows the inverter's rating (common/number_range.h)
     id: DischgCurr
     name: 'Battery discharge current limit'
     icon: mdi:battery-arrow-down
@@ -55,6 +56,13 @@ number:
     min_value: ${DischgCurr_min}
     max_value: ${DischgCurr_max}
     step: 1
+    lambda: |-
+      // Offer what the inverter's rating allows (common/number_range.h).
+      static lxp::Range range(item);
+      if (range.limit(NAN, lxp::rating_limit(lxp::Model::${range_model}, item->write_address(), id(hr000_internal).state,
+                                             id(hr001_internal).state, id(hr009_internal).state, id(hr110_internal).state)))
+        id(relist).execute();
+      return x;
     write_lambda: |-
       id(write_holding).execute(item->write_address(), lroundf(x));
       item->publish_state(x);
@@ -62,11 +70,12 @@ number:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: On-grid end-of-discharge SOC, whole %: while the grid is present the battery stops
-    #       discharging at this SOC. The floor is the off-grid cut-off HR 125 (at least 10 %); the
-    #       top is 100 % on the 12000XP and 6000XP firmware and 90 % on the 18kPV (the Modbus PDF
-    #       and 6000XP manual say 90). Defaults: 15 % (12000XP, 6000XP), 10 % (18kPV). Only the SOC
-    #       form is this register; the voltage form is HR 169, and which is used follows Discharge
-    #       Control (HR 120 bits 4-5). The 6000XP manual's 10 % resume hysteresis is not traced.
+    #       discharging at this SOC. The floor is the off-grid cut-off HR 125 (at least 10 %); the top
+    #       is 100 % on the 12000XP and 6000XP firmware and 90 % on the 18kPV (the Modbus PDF and
+    #       6000XP manual say 90). Defaults: 15 % (12000XP, 6000XP), 10 % (18kPV). Only the SOC form
+    #       is this register; the voltage form is HR 169, and which is used follows Discharge Control
+    #       (HR 120 bits 4-5). Discharging starts again above it plus the recovery SOC (HR 253,
+    #       default 10 %; fixed at 10 % before 12000XP DSP 0x09 and 6000XP DSP 0x12).
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#6000xp
@@ -152,11 +161,11 @@ number:
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: On-grid end-of-discharge voltage, 0.1 V: while grid-connected, battery discharge stops
-    #       at this voltage (the SOC twin is HR 105), used when discharge control is by voltage.
-    #       Bounded below by HR 100 (and 40.0 V); max 58.0 V on the 12000XP HMI and 6000XP, 56.0 V
-    #       on 18kPV writes; default 42.0 V (12000XP, 6000XP), 40.0 V (18kPV). The Modbus PDF's
-    #       TakeLoadTogether gate is not traced.
+    # what: On-grid end-of-discharge voltage, 0.1 V: while grid-connected, battery discharge stops at
+    #       this voltage (the SOC twin is HR 105), used when discharge control is by voltage. Bounded
+    #       below by HR 100 (and 40.0 V); max 58.0 V on the 12000XP HMI and 6000XP, 56.0 V on 18kPV
+    #       writes; default 42.0 V (12000XP, 6000XP), 40.0 V (18kPV). The Modbus PDF says it needs
+    #       TakeLoadTogether; it works either way.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#6000xp

@@ -21,6 +21,8 @@ substitutions:
   FuncEn_EPSEn_internal: true
   FuncEn_SWSeamlesslyEn_internal: true
   NPEConnectInner_internal: true
+  EpsRetryCountdown_internal: true
+
 
 sensor:
   - platform: modbus_controller
@@ -78,6 +80,8 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/off-grid-output.md#xr-60
     # note: Other ESPHome projects may have labeled this eps_power, lux_power_to_eps or
     #       eps_active_power
+    # note: 18kPV from FAAB-1Exx, off grid: the parallel master, or a unit with a GridBOSS, reads the group's
+    #       load divided by the number of units
     id: Peps
     name: 'EPS power'
     icon: mdi:power-plug-battery
@@ -403,6 +407,28 @@ sensor:
     state_class: total_increasing
     accuracy_decimals: 1
     filters: [{multiply: 0.1}]
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: Seconds until the inverter tries again after an overload of the backup (EPS) output. The
+    #       name is ours. **18kPV:** The LCD shows it on the alarm page while W028 is active. From App
+    #       0x18; 0 before.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/off-grid-output.md#18kpv
+    # note: Published on the 18kPV. Internal on the XR 60, where it is rated low; the 12000XP and
+    #       6000XP don't serve it
+    # note: 18kPV: 0 before FAAB-18xx, which is also its value with no overload
+    id: EpsRetryCountdown
+    name: 'EPS overload retry countdown'
+    internal: ${EpsRetryCountdown_internal}
+    icon: mdi:timer-sand
+    entity_category: diagnostic
+    register_type: read
+    address: 175
+    value_type: U_WORD
+    unit_of_measurement: 's'
+    device_class: duration
+    state_class: measurement
+    accuracy_decimals: 0
+
 
 select:
   - platform: modbus_controller
@@ -443,8 +469,10 @@ select:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/off-grid-output.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/off-grid-output.md#xr-60
     # note: Other ESPHome projects may have labeled this hold_eps_frequency_set
-    # note: 18kPV: Writing 60 also reloads the 60 Hz grid-protection defaults. From FAAB-18xx on, any
-    #       write reloads the frequency limits and times, and changes made to them are lost
+    # note: 18kPV: Writing 60 also reloads the 60 Hz grid-protection defaults. From FAAB-18xx on,
+    #       a change to 50 reloads the frequency limits and times too
+    # note: ⚠️ 18kPV and XR 60: a change also resets the frequency limits and times of the grid
+    #       protection. Writing the present value again changes nothing
     id: EPSFreqSet
     name: ${EPSFreqSet_name}
     icon: ${EPSFreqSet_icon}
@@ -540,10 +568,10 @@ switch:
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: Turns the inverter's internal neutral-to-ground bond on or off (a fixed bond, per the
-    #       manuals; the relay action is not traced). 6000XP factory restore leaves it clear (off),
-    #       which agrees with Lux p.35 and not with the 6000XP manual v1.7.3's "Enable" default. No
-    #       18kPV screen.
+    # what: Turns the inverter's internal neutral-to-ground bond on or off (the relay closes only
+    #       while the inverter runs off grid; 18kPV: from DSP 0x17, on newer boards). 6000XP factory
+    #       restore leaves it clear (off), which agrees with Lux p.35 and not with the 6000XP manual
+    #       v1.7.3's "Enable" default. No 18kPV screen.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches-2.md#6000xp
     # note: Other ESPHome projects may have labeled this FunctionEn3_NPeRlyEn

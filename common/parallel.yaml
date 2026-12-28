@@ -44,7 +44,8 @@ text_sensor:
   - platform: template
     # what: Parallel role status. 18kPV: 1 master / 2 slave from the configured role. 12000XP and
     #       6000XP: a master reports its HR 112 system type (0, 1 or 3) and any other role reports
-    #       2, so decode 2 as "not master". What a standalone unit's peer sends is not traced.
+    #       2, so decode 2 as "not master". A single unit reports 0, but every unit reads 2 until
+    #       its DSP's first record. On the 18kPV it only repeats HR 112.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/parallel.md#18kpv
     # note: 1 = master (P), 2 = slave (S), as the LCD home page writes them; any other value shows
     #       as raw hex
@@ -104,7 +105,8 @@ sensor:
     modbus_controller_id: inverter_1
     # what: Parallel role status. 18kPV: 1 master / 2 slave from the configured role. 12000XP and
     #       6000XP: a master reports its HR 112 system type (0, 1 or 3) and any other role reports
-    #       2, so decode 2 as "not master". What a standalone unit's peer sends is not traced.
+    #       2, so decode 2 as "not master". A single unit reports 0, but every unit reads 2 until
+    #       its DSP's first record. On the 18kPV it only repeats HR 112.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/parallel.md#18kpv
     # note: MasterOrSlave_human shows it as the LCD does (P / S)
     # note: Published on the 18kPV. Internal on the 12000XP and 6000XP, which use the codes another

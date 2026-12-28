@@ -106,6 +106,16 @@ struct GridType {
   }
 };
 
+/// HR 205 GridType on the XR 60, whose list leaves out 2 (240 V): places 0-1 are 0-1, 2-3 are 3-4.
+struct XR60GridType {
+  bool us;
+  int operator()(int place) const {
+    if (place <= 1)
+      return us ? place : -1;
+    return us ? -1 : place + 1;
+  }
+};
+
 /// HR 120 bits 1-3 on the 18kPV.  `firmware` is the high byte of HR 9: 2 acts like 0 before 20, and 3-7 always do.
 struct ACChargeTiming {
   int firmware;
