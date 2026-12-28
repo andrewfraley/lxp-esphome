@@ -709,6 +709,7 @@ lxp_webui:
             - 'Serial number'
             - 'Firmware version'
             - 'Wi-Fi signal'
+            - 'Board firmware version'
             - 'Boot time'
             - 'Free memory'
         - title: Setup

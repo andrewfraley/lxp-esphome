@@ -439,6 +439,8 @@ text_sensor:
     inverters: {"name": "AC input source", "icon": "mdi:transmission-tower"}
   BatStatus_INV:
     12000xp: {"name": "Battery status (inverter summary) (raw)", "icon": "mdi:battery-heart-variant", "category": "diagnostic", "register": "IR 95"}
+  board_version:
+    all: {"name": "Board firmware version", "icon": "mdi:chip", "category": "diagnostic"}
   ExitReason1:
     12000xp: {"name": "Exit reason 1 (raw)", "icon": "mdi:information-outline", "category": "diagnostic", "register": "IR 582"}
     18kpv: {"name": "Exit reason 1 (raw)", "icon": "mdi:information-outline", "category": "diagnostic", "register": "IR 21"}
