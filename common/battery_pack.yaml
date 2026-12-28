@@ -35,7 +35,7 @@ text_sensor:
     name: 'ID'
     icon: mdi:identifier
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       if (!regs[8]) return {};
@@ -57,7 +57,7 @@ text_sensor:
     name: 'Firmware version'
     icon: mdi:chip
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       if (!regs[8] || !regs[18]) return {};
@@ -116,7 +116,7 @@ sensor:
     name: 'Total voltage'
     icon: mdi:battery-high
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[8] * 0.01f : NAN;
@@ -134,7 +134,7 @@ sensor:
     device_id: battery_pack_${n}
     name: 'SOC'
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[10] & 0xFF : NAN;
@@ -153,7 +153,7 @@ sensor:
     name: 'SOH'
     icon: mdi:battery-heart-variant
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[10] >> 8 : NAN;
@@ -171,7 +171,7 @@ sensor:
     name: 'Cycle count'
     icon: mdi:battery-sync
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[11] : NAN;
@@ -189,7 +189,7 @@ sensor:
     name: 'Cell temperature maximum'
     icon: mdi:thermometer-high
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? (int16_t) regs[12] * 0.1f : NAN;
@@ -209,7 +209,7 @@ sensor:
     name: 'Cell temperature minimum'
     icon: mdi:thermometer-low
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? (int16_t) regs[13] * 0.1f : NAN;
@@ -227,7 +227,7 @@ sensor:
     name: 'Cell voltage maximum'
     icon: mdi:battery-high
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[14] * 0.001f : NAN;
@@ -245,7 +245,7 @@ sensor:
     name: 'Cell voltage minimum'
     icon: mdi:battery-low
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[15] * 0.001f : NAN;
@@ -263,7 +263,7 @@ sensor:
     name: 'Capacity'
     icon: mdi:battery-high
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[3] : NAN;
@@ -280,7 +280,7 @@ sensor:
     name: 'Charge current maximum'
     icon: mdi:battery-arrow-up
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[5] * 0.1f : NAN;
@@ -298,7 +298,7 @@ sensor:
     name: 'Discharge current maximum'
     icon: mdi:battery-arrow-down
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[6] * 0.1f : NAN;
@@ -317,7 +317,7 @@ sensor:
     name: 'Discharge end voltage'
     icon: mdi:battery-arrow-down
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[7] * 0.1f : NAN;
@@ -337,7 +337,7 @@ sensor:
     name: 'Current'
     icon: mdi:current-dc
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? (int16_t) regs[9] * 0.1f : NAN;
@@ -356,7 +356,7 @@ sensor:
     name: 'Cell voltage maximum (cell number)'
     icon: mdi:battery-high
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[17] & 0xFF : NAN;
@@ -373,9 +373,34 @@ sensor:
     name: 'Cell voltage minimum (cell number)'
     icon: mdi:battery-low
     entity_category: diagnostic
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       return regs[8] ? regs[17] >> 8 : NAN;
     state_class: measurement
     accuracy_decimals: 0
+
+script:
+  # Show what the scan read as soon as it ends.  The delay spreads the packs out, so that up to 28 of them don't
+  # publish everything at once.
+  - id: !extend scan_packs
+    then:
+      - lambda: |-
+          id(PP_S5_S6_${n}).update();
+          id(PP_S4_W2_${n}).update();
+          id(PP_S2_W0_${n}).update();
+          id(PP_S2_W2_lo_${n}).update();
+          id(PP_S2_W2_hi_${n}).update();
+          id(PP_S2_W3_${n}).update();
+          id(PP_S3_W0_${n}).update();
+          id(PP_S3_W1_${n}).update();
+          id(PP_S3_W2_${n}).update();
+          id(PP_S3_W3_${n}).update();
+          id(PP_S0_W3_${n}).update();
+          id(PP_S1_W1_${n}).update();
+          id(PP_S1_W2_${n}).update();
+          id(PP_S1_W3_${n}).update();
+          id(PP_S2_W1_${n}).update();
+          id(PP_S4_W1_lo_${n}).update();
+          id(PP_S4_W1_hi_${n}).update();
+      - delay: 50ms

@@ -25,7 +25,7 @@ sensor:
     device_class: power
     unit_of_measurement: "W"
     accuracy_decimals: 0
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       float a = id(Pinv).state - id(Prec).state + id(Ptouser).state - id(Ptogrid).state - id(Paccouple).state;
       float eps = id(Peps).state;
@@ -54,7 +54,7 @@ sensor:
     device_class: energy
     unit_of_measurement: "kWh"
     accuracy_decimals: 1
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       float pos = id(Einv_day).state + id(Etouser_day).state + id(Eeps_day).state;
       float neg = id(Erec_day).state + id(Etogrid_day).state + id(Eaccouple_day).state;
@@ -89,7 +89,7 @@ sensor:
     device_class: energy
     unit_of_measurement: "kWh"
     accuracy_decimals: 1
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       float pos = id(Einv_all).state + id(Etouser_all).state + id(Eeps_all).state;
       float neg = id(Erec_all).state + id(Etogrid_all).state + id(Eaccouple_all).state;
@@ -100,3 +100,14 @@ sensor:
       last = e;
       last_pos = pos;
       return e;
+  # The last register of each to be read.  Here rather than in ac_couple.yaml, because the 18kPV has these
+  # sensors but not the calculated ones.
+  - id: !extend Paccouple
+    on_value:
+      - component.update: Pload_calc
+  - id: !extend Eaccouple_day
+    on_value:
+      - component.update: Eload_day_calc
+  - id: !extend Eaccouple_all
+    on_value:
+      - component.update: Eload_all_calc
