@@ -21,7 +21,7 @@ sensor:
   BatVoltSample_INV:
     inverters: {"name": "Battery voltage (inverter sample)", "icon": "mdi:battery-high", "category": "diagnostic", "class": "voltage", "unit": "V", "decimals": 1, "register": "IR 107"}
   board_memory_free:
-    all: {"name": "Free memory", "icon": "mdi:percent", "category": "diagnostic", "unit": "%", "decimals": 1}
+    all: {"name": "Board free memory", "icon": "mdi:percent", "category": "diagnostic", "unit": "%", "decimals": 1}
   ChargeVoltRef:
     inverters: {"name": "Battery charge voltage reference", "icon": "mdi:battery-arrow-up", "category": "diagnostic", "class": "voltage", "unit": "V", "decimals": 1, "register": "IR 83"}
   CycleCnt_BMS:
@@ -438,7 +438,7 @@ text_sensor:
   BatStatus_INV:
     12000xp: {"name": "Battery status (inverter summary) (raw)", "icon": "mdi:battery-heart-variant", "category": "diagnostic", "register": "IR 95"}
   board_boot_time:
-    all: {"name": "Boot time", "icon": "mdi:timer-outline", "category": "diagnostic", "class": "timestamp"}
+    all: {"name": "Board boot time", "icon": "mdi:timer-outline", "category": "diagnostic", "class": "timestamp"}
   board_version:
     all: {"name": "Board firmware version", "icon": "mdi:chip", "category": "diagnostic"}
   ExitReason1:

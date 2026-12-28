@@ -5,7 +5,7 @@ sensor:
   - platform: template
     # Of the internal memory that programs can use for data.
     id: board_memory_free
-    name: "Free memory"
+    name: "Board free memory"
     icon: mdi:percent
     unit_of_measurement: '%'
     state_class: measurement
@@ -30,7 +30,7 @@ text_sensor:
     # is a 32-bit float, which rounds today's times to the nearest 128 seconds.  Unknown until the board has the
     # time.  After that it changes only when the clock turns out to be off, so it doesn't fill the history.
     id: board_boot_time
-    name: "Boot time"
+    name: "Board boot time"
     icon: mdi:timer-outline
     device_class: timestamp
     update_interval: 10s

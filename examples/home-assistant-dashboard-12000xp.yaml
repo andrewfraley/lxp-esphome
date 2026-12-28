@@ -231,10 +231,10 @@ views:
             entities:
               - entity: sensor.12000xp_board_firmware_version
                 name: Version
-              - entity: sensor.12000xp_boot_time
+              - entity: sensor.12000xp_board_boot_time
                 name: Uptime
                 time_format: total
-              - entity: sensor.12000xp_free_memory
+              - entity: sensor.12000xp_board_free_memory
                 name: Free Memory
               - entity: sensor.12000xp_wi_fi_signal
                 name: Wi-Fi Signal

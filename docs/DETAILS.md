@@ -515,7 +515,7 @@ can be sent again, but not turned into another one.  The page does this itself, 
 browser, because a phone's sign-in window can't show the browser's login.  Because every POST needs the password,
 the firmware upload on the Wi-Fi setup page of the fallback hotspot doesn't work: use `esphome run`.
 
-`common/board.yaml` has the board's own *Board firmware version*, *Boot time* and *Free memory*, on every model.
+`common/board.yaml` has the board's own *Board firmware version*, *Board boot time* and *Board free memory*, on every model.
 
 `common/wifi_network.yaml` and `common/wifi_hotspot.yaml` are the two values of `wifi_mode`.  In hotspot mode
 `lxp_webui` turns on `web_server`'s own captive portal code (`USE_WEBSERVER_CAPTIVE`), which ESPHome otherwise
