@@ -113,6 +113,8 @@ sensor:
     device_class: apparent_power
     state_class: measurement
     accuracy_decimals: 0
+    on_value:
+      - component.update: PFeps_calc
   - platform: template
     # what: PFeps_calc = Peps / Seps (IR 24 / IR 25). Unknown while the EPS output is off (0 VA)
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/off-grid-output.md
@@ -127,7 +129,7 @@ sensor:
     device_class: power_factor
     entity_category: diagnostic
     accuracy_decimals: 2
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       if (!(id(Seps).state > 0)) return NAN;
       return id(Peps).state / id(Seps).state;
@@ -271,6 +273,8 @@ sensor:
     device_class: apparent_power
     state_class: measurement
     accuracy_decimals: 0
+    on_value:
+      - component.update: PFeps_L1N_calc
   - platform: template
     # what: PFeps_L1N_calc = Peps_L1N / Seps_L1N (IR 129 / IR 131). Unknown while that leg
     #       reads 0 VA
@@ -285,7 +289,7 @@ sensor:
     device_class: power_factor
     entity_category: diagnostic
     accuracy_decimals: 2
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       if (!(id(Seps_L1N).state > 0)) return NAN;
       return id(Peps_L1N).state / id(Seps_L1N).state;
@@ -307,6 +311,8 @@ sensor:
     device_class: apparent_power
     state_class: measurement
     accuracy_decimals: 0
+    on_value:
+      - component.update: PFeps_L2N_calc
   - platform: template
     # what: PFeps_L2N_calc = Peps_L2N / Seps_L2N (IR 130 / IR 132). Unknown while that leg
     #       reads 0 VA
@@ -321,7 +327,7 @@ sensor:
     device_class: power_factor
     entity_category: diagnostic
     accuracy_decimals: 2
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       if (!(id(Seps_L2N).state > 0)) return NAN;
       return id(Peps_L2N).state / id(Seps_L2N).state;

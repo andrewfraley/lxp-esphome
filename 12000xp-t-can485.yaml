@@ -21,14 +21,6 @@ sensor:
   - id: !extend Fac
     filters:
       - timeout: 45s
-  # Load power is calculated from six readings.  On its own timer it runs before that pass's readings
-  # arrive, so it is always one telemetry_interval behind.  Calculate it when the last one, AC couple
-  # power (IR 153; the others are IR 16-27), comes in instead.
-  - id: !extend Pload_calc
-    update_interval: never
-  - id: !extend Paccouple
-    on_value:
-      - component.update: Pload_calc
 
 # With no Wi-Fi, just keep retrying: no fallback hotspot, no setup page, and no reboot every
 # 15 minutes.  New Wi-Fi details therefore have to be flashed over USB.
