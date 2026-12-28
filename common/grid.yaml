@@ -109,6 +109,8 @@ sensor:
     # note: Other ESPHome projects may have labeled this lux_power_to_grid_live or power_to_grid
     # note: Internal by user override on the 12000XP and 6000XP (rated low): reads 0 unless AC
     #       couple and HR 21 bit 15 are both on. Read there only as a term of Pload_calc
+    # note: 18kPV and XR 60: in parallel this is the average of the CT readings of all units on the same
+    #       phase, and with a GridBOSS its grid power divided by the number of units
     id: Ptogrid
     name: 'Export to grid power'
     icon: mdi:transmission-tower-import
@@ -131,6 +133,8 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-power.md#xr-60
     # note: Other ESPHome projects may have labeled this pinv, lux_power_from_grid_live or
     #       power_from_grid; our Pinv is IR 16
+    # note: 18kPV and XR 60: in parallel this is the average of the CT readings of all units on the same
+    #       phase, and with a GridBOSS its grid power divided by the number of units
     id: Ptouser
     name: 'Import from grid power'
     icon: mdi:transmission-tower-export
@@ -536,6 +540,7 @@ select:
     # note: 18kPV from inverter (DSP) firmware FAAB-xx1F: bits 12-13 are the upper half of the ratio
     #       (3 = 4000:1, 4 = 6000:1). Older ones aren't offered those two (common/select_list.h). Read from
     #       the DSP's code, not run
+    # note: ⚠️ 18kPV: a change restarts the inverter
     id: FunctionEn1_CTSampleRatio
     name: 'CT ratio'
     icon: mdi:current-ac
@@ -603,6 +608,8 @@ switch:
     #       our RunWithoutGrid is HR 226 bit 3
     # note: Published on the 18kPV and XR 60. Internal on the 12000XP and 6000XP, which store the bit but show
     #       it nowhere
+    # note: ⚠️ 18kPV and XR 60: turning it on also switches grid export off (HR 21 bit 15) and sets
+    #       its limit (HR 103) to 0. Turning it off doesn't bring them back
     id: FunctionEn1_ubFastZeroExport
     name: 'Zero export'
     internal: ${FunctionEn1_ubFastZeroExport_internal}

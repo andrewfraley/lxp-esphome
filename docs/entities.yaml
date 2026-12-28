@@ -524,7 +524,7 @@ number:
     18kpv, xr60: {"name": "AC charge end SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "1 to 100, step 1", "register": "HR 67"}
   ACChgStartSOC:
     12000xp, 6000xp: {"name": "AC charge start SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "1 to 90, step 1", "register": "HR 160"}
-    18kpv, xr60: {"name": "AC charge start SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "0 to 90, step 1", "register": "HR 160"}
+    18kpv, xr60: {"name": "AC charge start SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "5 to 90, step 1", "register": "HR 160"}
   ACChgStartSOCP2:
     18kpv: {"name": "AC charge P2 start SOC", "icon": "mdi:battery-charging-high", "category": "config", "unit": "%", "range": "0 to 90, step 1", "register": "HR 349"}
   ACChgStartSOCP3:
@@ -675,7 +675,8 @@ number:
     gridboss: {"name": "Generator cool-down time", "icon": "mdi:timer-outline", "category": "config", "unit": "s", "range": "30 to 600, step 1", "register": "HR 227"}
   GenCoolTime:
     12000xp, 6000xp: {"name": "Generator cool-down time", "icon": "mdi:engine", "category": "config", "class": "duration", "unit": "min", "range": "0 to 25.5, step 0.1", "register": "HR 237"}
-    18kpv, xr60: {"name": "Generator cool-down time", "icon": "mdi:engine", "category": "config", "class": "duration", "unit": "min", "range": "0.1 to 25.5, step 0.1", "register": "HR 237"}
+    18kpv: {"name": "Generator cool-down time", "icon": "mdi:engine", "category": "config", "class": "duration", "unit": "min", "range": "0.1 to 25.5, step 0.1", "register": "HR 237"}
+    xr60: {"name": "Generator cool-down time", "icon": "mdi:engine", "category": "config", "class": "duration", "unit": "min", "range": "0.4 to 25.5, step 0.1", "register": "HR 237"}
   GenRatePower:
     12000xp: {"name": "Generator input power limit", "icon": "mdi:engine", "category": "config", "class": "power", "unit": "W", "range": "0 to 15000, step 1", "register": "HR 177"}
     6000xp: {"name": "Generator input power limit", "icon": "mdi:engine", "category": "config", "class": "power", "unit": "W", "range": "0 to 7369, step 1", "register": "HR 177"}
@@ -951,12 +952,9 @@ select:
     12000xp, 6000xp: {"name": "Parallel composed phase", "icon": "mdi:sine-wave", "category": "config", "options": {"U phase": 1, "V phase": 2, "W phase": 3}, "register": "HR 113"}
   SetSystemType:
     12000xp, 6000xp: {"name": "Parallel system type", "icon": "mdi:account-supervisor", "category": "config", "options": {"Not parallel": 0, "Single phase": 1, "Three phase": 3}, "register": "HR 112"}
-    18kpv: {"name": "Parallel system type", "icon": "mdi:account-supervisor", "category": "config", "options": {"2 x 208 master": 0, "Single phase master": 1, "Slave": 2, "Three phase master": 3}, "register": "HR 112"}
-    xr60: {"name": "Parallel system type", "icon": "mdi:account-supervisor", "category": "config", "options": {"Single phase master": 1, "Slave": 2, "Three phase master": 3, "2 x 208 master": 4}, "register": "HR 112"}
+    18kpv, xr60: {"name": "Parallel system type", "icon": "mdi:account-supervisor", "category": "config", "options": {"Single phase master": 1, "Slave": 2, "Three phase master": 3, "2 x 208 master": 4}, "register": "HR 112"}
   ShedPriority:
     gridboss: {"name": "Smart load shedding order", "icon": "mdi:sort-numeric-descending", "category": "config"}
-  SmartLoadBasis_1:
-    gridboss: {"name": "Smart load based on", "icon": "mdi:power-socket", "category": "config"}
   stSysEnable_ACChargeType:
     12000xp, 6000xp: {"name": "AC charge based on", "icon": "mdi:battery-charging-high", "category": "config", "options": {"Disable": 0, "Time": 1, "Voltage": 2, "SOC": 3, "Voltage and time": 4, "SOC and time": 5}, "register": "HR 120"}
     xr60: {"name": "AC charge based on", "icon": "mdi:battery-charging-high", "category": "config", "options": {"Time": 0, "SOC or voltage": 1, "Time and SOC or voltage": 2}, "register": "HR 120"}

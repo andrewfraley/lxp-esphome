@@ -407,17 +407,19 @@ number:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: Generator cool-down time, in 0.1 min on every model (12000XP renders `4.2Min` from 42;
-    #       editor 0-99.9 min). On the 18kPV it is how long the inverter keeps off the AC input
-    #       after a generator run ends, on top of a fixed 2 min unloaded run; values under 4 act as 4
-    #       (0.4 min), and it needs release FAAB-1818 or later. The XPs run the same two timers. The
-    #       18kPV stores a byte (default 4, writes 1-255) and the 6000XP 0-255, both with no screen.
+    #       editor 0-99.9 min). On the 18kPV it is how long the inverter keeps off the AC input after
+    #       a generator run ends, on top of a fixed 2 min unloaded run; values under 4 act as 4 (0.4
+    #       min), and it needs release FAAB-1818 or later. The XPs run the same two timers, and their
+    #       warm-up is a fixed 2 min as well. The 18kPV stores a byte (default 4, writes 1-255) and
+    #       the 6000XP 0-255, both with no screen.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/generator.md#xr-60
     # note: 12000XP: the HMI editor goes to 99.9 min, but the inverter stores (and HR 237 serves)
     #       one byte
-    # note: 12000XP and 6000XP: what each of the two timers holds off isn't traced
+    # note: The setting starts when the start contact opens, so it doesn't make the generator run
+    #       longer
     # note: 18kPV: 0.1-0.3 min act as 0.4
     # note: 6000XP: rated high by user override, to publish it as on the 12000XP
     id: GenCoolTime
@@ -515,9 +517,12 @@ switch:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: Micro-grid enable, for a generator wired to the grid terminal. Shown on the 18kPV only;
-    #       stored on the others. The "charge from it and never export" behaviour is not traced.
+    #       stored on the others. 18kPV: exports nothing, and charges the battery from that generator up
+    #       to the generator charge end SOC or voltage.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#xr-60
+    # note: ⚠️ 18kPV and XR 60: it widens the grid frequency limits to 45-65 Hz, and they stay so after it is
+    #       turned off (lxp-firmware docs/78)
     # note: Other ESPHome projects may have labeled this micro_grid or flag_micro_grid
     # note: Published on the 18kPV and XR 60. Internal on the 12000XP and 6000XP, which only store it
     id: FunctionEn1_ubMicroGridEn

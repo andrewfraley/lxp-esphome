@@ -224,8 +224,8 @@ sensor:
     modbus_controller_id: inverter_1
     # what: A board temperature in whole °C, signed (the inverter holds it at 0.1 °C; the register
     #       truncates). 12000XP: not served (constant 0). 18kPV: the LCD's T0, the low-voltage (BDC)
-    #       board, so not the Modbus PDF's "internal ring". 6000XP: a temperature from the USART1
-    #       frame; which sensor isn't traced.
+    #       board, so not the Modbus PDF's "internal ring". 6000XP: a sensor of the PV controller
+    #       board.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/temperatures-fans.md#xr-60
     # note: Other ESPHome projects may have labeled this temp_internal, lux_internal_temp or

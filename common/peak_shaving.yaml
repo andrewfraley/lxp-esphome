@@ -30,9 +30,9 @@ sensor:
 number:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: 18kPV only: grid peak-shaving power limit for set 1, 0.1 kW, 0-25.5 kW. Writes are
-    #       refused unless peak-shaving (HR 179 bit 7) is enabled. How the limit is enforced is not
-    #       traced.
+    # what: 18kPV only: grid peak-shaving power limit for set 1, 0.1 kW, 0-25.5 kW. Writes are refused
+    #       unless peak-shaving (HR 179 bit 7) is enabled. The battery starts to help 100-200 W under
+    #       the limit, and charging is held back to keep the import 200-400 W under it.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-power.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/grid-power.md#xr-60
     # note: Other ESPHome projects may have labeled this grid_peak_shaving_power

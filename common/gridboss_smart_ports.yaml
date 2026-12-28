@@ -47,9 +47,6 @@ sensor:
   # what: Internal copy of the whole register, which has every port's switches, for read-modify-write.
   #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
   - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr229_internal, name: 'HR 229 internal', internal: true, register_type: holding, address: 229, value_type: U_WORD, accuracy_decimals: 0}
-  # what: Internal copy of the whole register, which has every port's basis, for read-modify-write.
-  #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-smart-ports.md#gridboss
-  - {platform: modbus_controller, modbus_controller_id: inverter_1_hold, id: hr2101_internal, name: 'HR 2101 internal', internal: true, register_type: holding, address: 2101, value_type: U_WORD, accuracy_decimals: 0}
 
 select:
   - platform: modbus_controller

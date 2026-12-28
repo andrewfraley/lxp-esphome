@@ -618,7 +618,6 @@ lxp_webui:
         - '\[port\] Smart load'
         - '\[port\] AC couple'
         - '\[port\] Smart load always on with grid'
-        - '\[port\] Smart load based on'
         - '\[port\] Smart load start SOC'
         - '\[port\] Smart load end SOC'
         - '\[port\] Smart load start voltage'

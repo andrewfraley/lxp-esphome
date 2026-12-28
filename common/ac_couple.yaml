@@ -14,7 +14,7 @@
 # inverter_core.yaml.
 #
 # Whether the thresholds are SOC or voltage comes from Battery discharge control based on
-# (discharge.yaml) on the 12000XP and 6000XP.  What picks them on the 18kPV isn't traced.
+# (discharge.yaml) on the 12000XP, 6000XP and 18kPV.  The XR 60 isn't checked.
 #
 # Smart load, which shares the port, is in smart_load.yaml.  The 18kPV's IR 123, which
 # also carries the AC-coupled power, is in generator.yaml.
@@ -41,6 +41,8 @@ sensor:
     # note: Other ESPHome projects may have labeled this Pac_couple
     # note: 18kPV: unsigned by construction (inbound magnitude only). Same value as IR 123 while
     #       AC couple is enabled
+    # note: 18kPV: keeps its last value while the inverter's own screen shows a settings page (lxp-firmware
+    #       docs/31 Q90)
     # note: 6000XP: provisional user override in the analysis. Not checked on a real unit yet on any
     #       model
     id: Paccouple
@@ -175,14 +177,14 @@ number:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: AC coupling stops when SOC is at or above this, 1 %, default 90 (12000XP, 6000XP; 6000XP
-    #       writes HR 220-101). On the 18kPV the default is 255 and writes are 101-255; whether that
-    #       means "off" is not settled.
+    #       writes HR 220-101). On the 18kPV the default is 255 and writes are 101-255. Above 100
+    #       means never.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#xr-60
     # note: 18kPV: the factory default is 255, above this range, so it can't be set back from here
-    # note: 6000XP: what 101 means isn't traced
+    # note: 6000XP: 101 means never
     id: ACCoupleEndSOC
     name: 'AC couple end SOC'
     icon: mdi:solar-power-variant

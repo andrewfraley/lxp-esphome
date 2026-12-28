@@ -326,10 +326,10 @@ number:
       return {};
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
-    # what: Low-battery **warning** voltage (not the discharge cut-off, which is HR 100), 0.1 V,
-    #       used when discharge control (HR 120 bits 4-5) is by voltage. Writes accept `max(40.0 V,
-    #       HR 100)` to 56.0 V on the 12000XP and 6000XP (default 44.0 V); not served on the 18kPV.
-    #       The alarm path that consumes it is not traced.
+    # what: Low-battery **warning** voltage (not the discharge cut-off, which is HR 100), 0.1 V, used
+    #       when discharge control (HR 120 bits 4-5) is by voltage. Writes accept `max(40.0 V, HR
+    #       100)` to 56.0 V on the 12000XP and 6000XP (default 44.0 V); not served on the 18kPV. It
+    #       raises warning W026 after 1 s, until the battery is HR 254 (default 3.0 V) above it.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#6000xp
     # note: Other ESPHome projects may have labeled this battery_warning_voltage
@@ -358,8 +358,8 @@ number:
     modbus_controller_id: inverter_1_hold
     # what: Low-battery **warning** SOC (not the cut-off, which is HR 125), integer %, used when
     #       discharge control is by SOC. Writes accept `HR 125` to 100 % on the 12000XP and 6000XP
-    #       (default 20 %), wider than the manuals' 0-90 %; not served on the 18kPV. The alarm path
-    #       is not traced.
+    #       (default 20 %), wider than the manuals' 0-90 %; not served on the 18kPV. It raises warning
+    #       W026 after 1 s, until the SOC is HR 253 (default 10 %) above it.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/discharge-limits.md#6000xp
     # note: Other ESPHome projects may have labeled this battery_warning_soc
@@ -403,6 +403,10 @@ select:
     #       (voltage control) and HR 147/204 = 350 Ah
     # note: ⚠️ 6000XP with ccaa-xx0Axx to -xx0Dxx: any write to HR 0 resets the battery limits, HR 101, 102
     #       and 105 among them (docs/DETAILS.md)
+    # note: ⚠️ 12000XP and 6000XP: a change also resets the charge voltage (HR 99), the capacity (HR
+    #       147, 204) and the AC charging mode (HR 120)
+    # note: ⚠️ 18kPV: any write restarts the inverter, even with the value it already has. XR 60:
+    #       the battery type alone doesn't
     id: BatteryType
     name: 'Battery type'
     icon: mdi:battery-unknown
@@ -542,7 +546,9 @@ switch:
     modbus_controller_id: inverter_1_hold
     # what: Battery-shared enable for a parallel system on one battery bank. On the 12000XP, writing
     #       HR 112 = 1 or 3 sets it and HR 112 = 0 clears it, and with HR 112 ≠ 0 it widens the HR
-    #       101/102 limits to system totals. The master-broadcast behaviour is not traced.
+    #       101/102 limits to system totals. 18kPV: while it is on, a slave shows the master's voltage and
+    #       SOC, even with a battery of its own. Off, the 12000XP and 6000XP copy hardly any settings
+    #       between units.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#6000xp
@@ -568,7 +574,8 @@ switch:
   - platform: modbus_controller
     modbus_controller_id: inverter_1_hold
     # what: Charge-last enable: battery charging gets the lowest priority for solar. Shown on the
-    #       18kPV only; stored on the others. Priority behaviour not traced.
+    #       18kPV only; stored on the others. The battery gets solar power only when the output is
+    #       within about 50 W of its limit.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/function-switches.md#xr-60
     # note: Other ESPHome projects may have labeled this charge_last or flag_charge_last
