@@ -131,7 +131,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.16"
+    version: "1.17"
   on_boot:
     priority: -100
     then:
