@@ -67,6 +67,11 @@ substitutions:
   # The colors of that web page: eg4, like the EG4 Monitor Center, or lux, like LuxpowerTek's.
   color_scheme: eg4
 
+  # EXPERIMENTAL, 18kPV only, and never tried on a real unit.  Adds a switch that makes the inverter leave a good
+  # grid, to test your system as if the grid were down.  It can leave your loads without power: read "Off-grid
+  # simulation" in docs/DETAILS.md first.  Switch a running test off before setting this back to false.
+  experimental_offgrid_simulation: false
+
   # What to call the device: the name on your network (lowercase letters, digits and hyphens)
   # and the name in Home Assistant.  Left out, both are the model's, such as 18kpv and 18kPV.
   # Best chosen before the first flash, since a new name changes the device's address.
