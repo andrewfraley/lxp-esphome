@@ -26,8 +26,8 @@ substitutions:
   wifi_mode: network
   web_interface: true
   color_scheme: eg4
-  # Everything read or calculated from the input registers follows this, so a template entity
-  # built from them has to say update_interval: ${telemetry_interval} (MAPPING.md rule 10).
+  # Everything read or calculated from the input registers follows this.  A template entity built from them
+  # has no timer of its own: the last register it needs updates it (MAPPING.md rule 10).
   telemetry_interval: 60s
   sync_inverter_clock: true
   # One server, or a list of up to three.  These are ESPHome's own defaults.
@@ -131,7 +131,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.15"
+    version: "1.16"
   on_boot:
     priority: -100
     then:

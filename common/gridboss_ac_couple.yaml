@@ -49,6 +49,8 @@ sensor:
     filters:
       # The GridBOSS gives it as negative.  Adding 0 turns -0 into 0.
       - lambda: 'return -x + 0.0f;'
+    on_value:
+      - component.update: Pport${n}_calc
   - platform: template
     # what: Power in from the AC-coupled inverter on this port, L1 + L2.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-voltages-powers.md#gridboss
@@ -57,7 +59,7 @@ sensor:
     device_id: smart_port_${n}
     name: 'Power'
     icon: mdi:swap-horizontal
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       return id(Pport${n}_L1).state + id(Pport${n}_L2).state;
     unit_of_measurement: 'W'

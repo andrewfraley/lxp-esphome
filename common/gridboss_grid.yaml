@@ -143,6 +143,8 @@ sensor:
     device_class: power
     state_class: measurement
     accuracy_decimals: 0
+    on_value:
+      - component.update: Pgrid_calc
   - platform: template
     # what: Power at the grid port, L1 + L2.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/gridboss-voltages-powers.md#gridboss
@@ -151,7 +153,7 @@ sensor:
     id: Pgrid_calc
     name: 'Grid power'
     icon: mdi:transmission-tower
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       return id(Pgrid_L1).state + id(Pgrid_L2).state;
     unit_of_measurement: 'W'

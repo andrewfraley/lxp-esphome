@@ -30,7 +30,7 @@ text_sensor:
     name: "Parallel phase"
     icon: mdi:sine-wave
     entity_category: ${SingleOrThreePhase_human_category}
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       if (std::isnan(id(SingleOrThreePhase).state)) return {};
       switch ((int) id(SingleOrThreePhase).state) {
@@ -55,7 +55,7 @@ text_sensor:
     name: "Parallel role"
     internal: ${MasterOrSlave_human_internal}
     icon: mdi:account-supervisor
-    update_interval: ${telemetry_interval}
+    update_interval: never
     lambda: |-
       if (std::isnan(id(MasterOrSlave).state)) return {};
       switch ((int) id(MasterOrSlave).state) {
@@ -84,6 +84,8 @@ sensor:
     bitmask: 0x000C
     value_type: U_WORD
     accuracy_decimals: 0
+    on_value:
+      - component.update: SingleOrThreePhase_human
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: Number of inverters in the parallel system, a plain count in the high byte (bits 8-15).
@@ -121,3 +123,5 @@ sensor:
     bitmask: 0x0003
     value_type: U_WORD
     accuracy_decimals: 0
+    on_value:
+      - component.update: MasterOrSlave_human
