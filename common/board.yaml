@@ -1,0 +1,36 @@
+# The board the firmware runs on, not the inverter: its version, when it started and how much memory is free.
+# The Wi-Fi signal is in wifi_network.yaml.  Every model publishes these, the same way.
+
+sensor:
+  - platform: uptime
+    # The time it started, which Home Assistant can show as an uptime.  Unlike a count of seconds, it changes
+    # only after a restart, so it doesn't fill the history.  Unknown until the board has the time.
+    type: timestamp
+    id: board_boot_time
+    name: "Boot time"
+    icon: mdi:clock-start
+    time_id: sntp_time
+    entity_category: diagnostic
+  - platform: template
+    # Of the internal memory that programs can use for data.
+    id: board_memory_free
+    name: "Free memory"
+    icon: mdi:memory
+    unit_of_measurement: '%'
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: |-
+      const uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+      return 100.0f * heap_caps_get_free_size(caps) / heap_caps_get_total_size(caps);
+
+text_sensor:
+  - platform: template
+    # Ours, from project: version: in core.yaml.  The inverter's own is "Firmware version".
+    id: board_version
+    name: "Board firmware version"
+    icon: mdi:chip
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: 'return {ESPHOME_PROJECT_VERSION};'
