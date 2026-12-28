@@ -292,6 +292,18 @@ From running the factory firmware in emulation, not from real units.  The full a
   *AC couple* and *Smart load* switches no longer decide.  The 12000XP doesn't work with a GridBOSS, and most likely the
   6000XP doesn't either.
 
+## When the battery stops answering
+
+*Battery SOC* and *Battery voltage* turn **unknown** while the inverter reports that it lost the battery
+(warning W000).  That takes the inverter 10 to 70 seconds, and it ends when the battery answers again.  The registers
+themselves can't be trusted then: most inverters keep the last value, and some go to 0.  The other battery
+readings, such as the current, the cells and *Battery SOH*, still show the last value.
+
+* With battery brand 5 on the 18kPV and XR 60, and brands 0 and 2 on an XR 60 with FCAA-07xx, the inverter never reports
+  the loss, so SOC and voltage stay as they were.
+* Lead-acid batteries, and units in parallel that use the master's battery, aren't affected.
+* Both are also unknown for a moment after the dongle starts.
+
 ## Read-only settings
 
 With `settings_read_only: true` in `dongle.yaml`, the only registers ever written are the
