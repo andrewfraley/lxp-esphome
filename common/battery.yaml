@@ -23,6 +23,11 @@ substitutions:
   BatParallelNum_internal: true
 
 
+globals:
+  # What IR 4 and the low byte of IR 5 last read, before BatCommLost hides it.
+  - {id: Vbat_read, type: float, initial_value: NAN}
+  - {id: SOC_read, type: float, initial_value: NAN}
+
 text_sensor:
   - platform: modbus_controller
     modbus_controller_id: inverter_1
@@ -120,12 +125,16 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#xr-60
     # note: Other ESPHome projects may have labeled this lux_battery_voltage or battery_voltage
-    # note: 18kPV, 12000XP and 6000XP: the last value stays when the battery stops answering; only
-    #       bit 0 of IR 62 and bits 0-1 of IR 95 tell, after 10 to 70 s. XR 60: it goes to 0.5 V
+    # note: 12000XP and 6000XP in parallel with Battery shared on: 0 when the battery stops answering
+    #       and no other unit sends one
+    # note: 18kPV, 12000XP and 6000XP otherwise: the last value stays when the battery stops answering;
+    #       only bit 0 of IR 62 and bits 0-1 of IR 95 tell, after 10 to 70 s. XR 60: it goes to 0.5 V
     #       after 60 s, except with battery brands 0, 2 and 5
     # note: XR 60: it reads 0.5 V more than the battery sends (emulated only, not corrected here)
     # note: 12000XP and 6000XP with battery brand 23 on RS485: the value is wrong and changes with
     #       each reply
+    # note: Unknown while the inverter reports the battery lost (BatCommLost, below), and until that is
+    #       read, by owner decision: the register then keeps an old value, or goes to 0
     id: Vbat
     name: 'Battery voltage'
     icon: mdi:battery-high
@@ -136,6 +145,9 @@ sensor:
     device_class: voltage
     state_class: measurement
     accuracy_decimals: 1
+    lambda: |-
+      id(Vbat_read) = x;
+      return id(BatCommLost).has_state() && !id(BatCommLost).state ? x : NAN;
     filters: [{multiply: 0.1}]
   - platform: modbus_controller
     modbus_controller_id: inverter_1
@@ -147,9 +159,13 @@ sensor:
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#6000xp
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery.md#xr-60
     # note: Other ESPHome projects may have labeled this bat_soc, lux_battery_percent or battery_soc
-    # note: 18kPV, 12000XP and 6000XP: the last value stays when the battery stops answering; only
-    #       bit 0 of IR 62 and bits 0-1 of IR 95 tell, after 10 to 70 s. XR 60: SOC goes to 0 after
+    # note: 12000XP and 6000XP in parallel with Battery shared on: 0 when the battery stops answering
+    #       and no other unit sends one
+    # note: 18kPV, 12000XP and 6000XP otherwise: the last value stays when the battery stops answering;
+    #       only bit 0 of IR 62 and bits 0-1 of IR 95 tell, after 10 to 70 s. XR 60: SOC goes to 0 after
     #       60 s instead, except with battery brands 0, 2 and 5
+    # note: Unknown while the inverter reports the battery lost (BatCommLost, below), and until that is
+    #       read, by owner decision: the register then keeps an old value, or goes to 0
     id: SOC
     name: 'Battery SOC'
     register_type: read
@@ -160,6 +176,9 @@ sensor:
     device_class: battery
     state_class: measurement
     accuracy_decimals: 0
+    lambda: |-
+      id(SOC_read) = x;
+      return id(BatCommLost).has_state() && !id(BatCommLost).state ? x : NAN;
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: Battery state of health, whole %, from the BMS (CAN), in the high byte. Only a lithium
@@ -649,6 +668,26 @@ sensor:
 
 
 binary_sensor:
+  - platform: modbus_controller
+    modbus_controller_id: inverter_1
+    # what: W000, battery communication failure: bit 0 of the warning word. Set 10 to 70 s after a
+    #       lithium battery's last message, and cleared when it answers again.
+    #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/faults.md
+    # note: Never set with lead-acid or no battery, nor on a parallel slave that gets the master's
+    #       battery (emulated)
+    # note: Not set at all with battery brand 5 on the 18kPV and XR 60, nor 0 and 2 on the XR 60's
+    #       FCAA-07xx (docs/31 Q59, Q70): SOC and voltage then keep their last value
+    # note: IR 62 is read after IR 4-5, so a change publishes both again
+    id: BatCommLost
+    internal: true
+    register_type: read
+    address: 62
+    bitmask: 0x0001
+    trigger_on_initial_state: true
+    on_state:
+      - lambda: |-
+          id(Vbat).publish_state(x ? NAN : id(Vbat_read));
+          id(SOC).publish_state(x ? NAN : id(SOC_read));
   - platform: modbus_controller
     modbus_controller_id: inverter_1
     # what: Whether the battery may be charged now: bit 0 of the inverter's own summary of the

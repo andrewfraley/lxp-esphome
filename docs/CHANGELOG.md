@@ -6,11 +6,17 @@ interface, in Home Assistant's device info and in the log.  Dates are when the v
 ⚠️ marks a change that you may have to act on, such as an entity that was removed or replaced.
 Versions like FAAB-20xx are the inverter's own firmware, shown in *Firmware version*.
 
-## 1.17 (2026-12-28)
+## 1.18 (2026-12-28)
 
 * 12000XP with firmware ceaa-07xx only: an experimental [arc-fault guard](DETAILS.md#arc-fault-guard).  On that firmware, changing
   *AC couple*, *Smart load*, *Generator boost* or *RSD enable* turns *PV arc-fault protection* off.  The guard refuses the
   change instead.  Off unless you set `experimental_arc_fault_guard: true`.  Not tried on a real inverter.
+
+## 1.17 (2026-12-28)
+
+* ⚠️ *Battery SOC* and *Battery voltage* are unknown while the inverter reports that it lost the battery (W000), and until
+  the first reading after the dongle starts.  Before, they kept the last value or went to 0.  Check automations that use them.
+  [Details](DETAILS.md#when-the-battery-stops-answering), with the battery brands whose loss isn't reported.
 
 ## 1.16 (2026-12-28)
 
