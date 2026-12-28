@@ -3,7 +3,7 @@
 # how to use it, and offgrid_simulation.h how it works and what keeps it safe.
 #
 # Nobody has tried it on a real unit yet: the evidence is from running the factory firmware in emulation
-# (lxp-firmware/docs/79-simulating-a-grid-outage.md).
+# (lxp-firmware/docs/80-simulating-a-grid-outage.md).
 
 esphome:
   includes:
@@ -20,7 +20,7 @@ switch:
   - platform: template
     # what: Starts and ends the test. On from the moment it is asked for, though the inverter only
     #       leaves the grid after its HF1 trip time (HR 45), often 5 minutes. Off when the test ends by itself.
-    #  via: lxp-firmware/docs/79-simulating-a-grid-outage.md
+    #  via: lxp-firmware/docs/80-simulating-a-grid-outage.md
     id: experimental_offgrid_simulation_switch
     name: 'Experimental off-grid simulation'
     icon: mdi:transmission-tower-off

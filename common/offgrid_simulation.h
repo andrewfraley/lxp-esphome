@@ -3,7 +3,7 @@
 // back.  Nothing here needs ESPHome, so tools/test_offgrid_simulation.py can run it against a pretend inverter, with the
 // power failing at every step.
 //
-// How it works (lxp-firmware/docs/79-simulating-a-grid-outage.md): the inverter accepts a grid between LF1 (HR 42) and
+// How it works (lxp-firmware/docs/80-simulating-a-grid-outage.md): the inverter accepts a grid between LF1 (HR 42) and
 // HF1 (HR 43).  With HF1 0.01 Hz under LF1 no frequency fits, so it leaves the grid.  Its own output isn't changed.
 //
 // The rules that keep it safe:

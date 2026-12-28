@@ -297,7 +297,7 @@ From running the factory firmware in emulation, not from real units.  The full a
 ⚠️ **Experimental, for the 18kPV only, and nobody has tried it on a real unit yet.**  It makes the inverter leave a good
 grid, so you can test the rest of your system as if the grid were down.  Its own 240/120 V, 60 Hz output isn't changed.
 What we know comes from running the factory firmware in emulation
-([lxp-firmware](https://github.com/jsharkey/lxp-firmware/blob/main/docs/79-simulating-a-grid-outage.md)).  Try it with a
+([lxp-firmware](https://github.com/jsharkey/lxp-firmware/blob/main/docs/80-simulating-a-grid-outage.md)).  Try it with a
 small load first.
 
 It's off unless you set `experimental_offgrid_simulation: true` in `dongle.yaml` and flash.  That adds the switch
