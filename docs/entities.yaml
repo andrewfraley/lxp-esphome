@@ -20,6 +20,8 @@ sensor:
     gridboss: {"name": "Battery voltage", "icon": "mdi:battery-high", "category": "diagnostic", "class": "voltage", "unit": "V", "decimals": 1, "register": "IR 581"}
   BatVoltSample_INV:
     inverters: {"name": "Battery voltage (inverter sample)", "icon": "mdi:battery-high", "category": "diagnostic", "class": "voltage", "unit": "V", "decimals": 1, "register": "IR 107"}
+  board_memory_free:
+    all: {"name": "Board free memory", "icon": "mdi:percent", "category": "diagnostic", "unit": "%", "decimals": 1}
   ChargeVoltRef:
     inverters: {"name": "Battery charge voltage reference", "icon": "mdi:battery-arrow-up", "category": "diagnostic", "class": "voltage", "unit": "V", "decimals": 1, "register": "IR 83"}
   CycleCnt_BMS:
@@ -435,6 +437,10 @@ text_sensor:
     inverters: {"name": "AC input source", "icon": "mdi:transmission-tower"}
   BatStatus_INV:
     12000xp: {"name": "Battery status (inverter summary) (raw)", "icon": "mdi:battery-heart-variant", "category": "diagnostic", "register": "IR 95"}
+  board_boot_time:
+    all: {"name": "Board boot time", "icon": "mdi:timer-outline", "category": "diagnostic", "class": "timestamp"}
+  board_version:
+    all: {"name": "Board firmware version", "icon": "mdi:chip", "category": "diagnostic"}
   ExitReason1:
     12000xp: {"name": "Exit reason 1 (raw)", "icon": "mdi:information-outline", "category": "diagnostic", "register": "IR 582"}
     18kpv: {"name": "Exit reason 1 (raw)", "icon": "mdi:information-outline", "category": "diagnostic", "register": "IR 21"}
