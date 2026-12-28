@@ -72,6 +72,11 @@ substitutions:
   # simulation" in docs/DETAILS.md first.  Switch a running test off before setting this back to false.
   experimental_offgrid_simulation: false
 
+  # EXPERIMENTAL, 12000XP with firmware ceaa-07xx only, and never tried on a real unit.  That firmware turns PV arc-fault
+  # protection off whenever Home Assistant changes AC couple, Smart load, Generator boost or RSD enable.  Set to true to
+  # refuse those changes while the protection is on.  Read "Arc-fault guard" in docs/DETAILS.md first.
+  experimental_arc_fault_guard: false
+
   # What to call the device: the name on your network (lowercase letters, digits and hyphens)
   # and the name in Home Assistant.  Left out, both are the model's, such as 18kpv and 18kPV.
   # Best chosen before the first flash, since a new name changes the device's address.

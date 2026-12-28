@@ -77,6 +77,7 @@ substitutions:
   # Experiments, which dongle.yaml turns on, never a model YAML.  Each is experimental_<name>, off by
   # default, in a file of that name.
   experimental_offgrid_simulation: false
+  experimental_arc_fault_guard: false
 
 packages:
   # How it's reached: wifi_network.yaml or wifi_hotspot.yaml.
@@ -117,6 +118,7 @@ packages:
   gridboss_smart_ports: !include {file: gridboss_smart_ports.yaml, condition: "${supports_gridboss_smart_ports}"}
   webui: !include {file: webui.yaml, condition: "${web_interface}"}
   experimental_offgrid_simulation: !include {file: experimental_offgrid_simulation.yaml, condition: "${experimental_offgrid_simulation}"}
+  experimental_arc_fault_guard: !include {file: experimental_arc_fault_guard.yaml, condition: "${experimental_arc_fault_guard}"}
 
 esphome:
   includes:
@@ -131,7 +133,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.16"
+    version: "1.17"
   on_boot:
     priority: -100
     then:
@@ -343,8 +345,8 @@ script:
                   - lambda: 'ESP_LOGW("lxp", "HR %d write not sent", (request[1] << 8) | request[2]);'
           else:
             - lambda: |-
-                const bool veto = id(write_veto) && id(write_veto)(reg, word);
-                ESP_LOGW("lxp", "HR %d not written: %s", reg, veto ? "a running test needs it as it is" : "settings are read-only");
+                const char *why = id(write_veto) ? id(write_veto)(reg, word) : nullptr;
+                ESP_LOGW("lxp", "HR %d not written: %s", reg, why ? why : "settings are read-only");
             - script.execute: refused_refresh
   # Write several holding registers at once (function 16), for a block that the inverter takes only whole: the
   # 18kPV's weekly schedule, 8 registers a day.  settings_read_only refuses it as write_holding does; the
@@ -449,9 +451,10 @@ globals:
   # What write_holding_bits still has to write, by register: the mask and the bits.
   - id: bit_edits
     type: std::map<int, std::pair<uint16_t, uint16_t>>
-  # An experimental package can refuse a write here: true keeps write_holding from making it.
+  # An experimental package can refuse a write here: the reason, for the log, keeps write_holding from making it, and
+  # nullptr lets it go.  Only one package can use it, so far for different models.
   - id: write_veto
-    type: std::function<bool(int reg, int word)>
+    type: std::function<const char *(int reg, int word)>
   # Retries used so far by write_holding and write_holding_bits.
   - id: write_retries
     type: int

@@ -78,7 +78,8 @@ cross-checked it against the manual, the protocol PDF and the Monitor Center.  [
   (HR 179), and the firmware drops the protection on any write to it.  So after changing one of these, check it on
   the screen if you use it: *AC couple*, *Smart load*, *Smart load always on with grid*, *Generator boost*, *RSD
   enable* and *Clear PV arc fault*.  Older firmware (ceaa-03xx to -06xx) and the 6000XP don't do this.  Newer firmware
-  than ceaa-07xx hasn't been looked at.
+  than ceaa-07xx hasn't been looked at.  The experimental [arc-fault guard](#arc-fault-guard) can refuse these changes
+  for you.
 
 ## EG4 18kPV
 
@@ -346,6 +347,30 @@ actions:
 This keeps the test going until you switch it off.  Add a condition of your own to end it sooner, such as the battery's
 SOC or a timer.
 
+## Arc-fault guard
+
+⚠️ **Experimental, only for the 12000XP, and only for its firmware ceaa-07xx.**  Nobody has tried it on a real unit yet.  The version is
+in *Firmware version*: look for `ceaa-07` at the start.
+
+On that firmware, any change to one of the settings below from Home Assistant or the web page also turns *PV arc-fault protection*
+off, and only the inverter's own screen can turn it on again.  The guard refuses the change instead.  What we know comes from
+running the factory firmware in emulation: lxp-firmware's
+[factory quirks, Q20](https://github.com/jsharkey/lxp-firmware/blob/main/docs/31-factory-quirks.md#q20--afci-pv-arc-cant-be-switched-on-over-modbus-default-mask-watches-ch2ch4-only-hr-180-unchecked-and-signed)
+has the research, and [arc fault](https://github.com/jsharkey/lxp-firmware/blob/main/docs/wiring/ARM-UART5-dongle/topics/arc-fault.md) how the protection works.
+
+It's off unless you set `experimental_arc_fault_guard: true` in `dongle.yaml` and flash.
+
+* **While *PV arc-fault protection* is on, these are refused:** *AC couple*, *Smart load*, *Smart load always on with grid*,
+  *Generator boost*, *RSD enable* and *Clear PV arc fault*.  The setting snaps back, and the log says why.  Change them on the
+  inverter's screen.
+* **You can still turn *PV arc-fault protection* off** here.  Turning it on again has to be done on the screen, with or without
+  the guard.
+* **While the protection is off**, everything works as without the guard.  So does everything on other 12000XP firmware: ceaa-06xx and older
+  don't have the problem, and newer than ceaa-07xx hasn't been looked at.
+* **It guards only what this dongle writes.**  EG4's app or site may still turn the protection off, and *Reset all settings to
+  default* does too.
+* A build for any other model stops with an error.
+
 ## Read-only settings
 
 With `settings_read_only: true` in `dongle.yaml`, the only registers ever written are the
@@ -436,8 +461,10 @@ only the `gridboss_*` groups, as its registers mean other things.
 | `gridboss_smart_ports` | GridBOSS | The four smart ports (below) |
 
 Experiments aren't groups: `dongle.yaml` turns them on, never a model.  Each is an option
-`experimental_<name>: false`, a file `common/experimental_<name>.yaml`, and the same prefix on its IDs and actions.  The one so far is
-`experimental_offgrid_simulation` ([above](#off-grid-simulation)); its logic is in `common/offgrid_simulation.h`.
+`experimental_<name>: false`, a file `common/experimental_<name>.yaml`, and the same prefix on its IDs and actions.  So far:
+
+* `experimental_offgrid_simulation`, 18kPV only ([above](#off-grid-simulation)).  Its logic is in `common/offgrid_simulation.h`.
+* `experimental_arc_fault_guard`, 12000XP with ceaa-07xx only ([above](#arc-fault-guard)).  Its rule is in `common/arc_fault_guard.h`.
 
 Some of them need a word more:
 

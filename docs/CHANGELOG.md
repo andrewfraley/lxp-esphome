@@ -6,6 +6,12 @@ interface, in Home Assistant's device info and in the log.  Dates are when the v
 ⚠️ marks a change that you may have to act on, such as an entity that was removed or replaced.
 Versions like FAAB-20xx are the inverter's own firmware, shown in *Firmware version*.
 
+## 1.17 (2026-12-28)
+
+* 12000XP with firmware ceaa-07xx only: an experimental [arc-fault guard](DETAILS.md#arc-fault-guard).  On that firmware, changing
+  *AC couple*, *Smart load*, *Generator boost* or *RSD enable* turns *PV arc-fault protection* off.  The guard refuses the
+  change instead.  Off unless you set `experimental_arc_fault_guard: true`.  Not tried on a real inverter.
+
 ## 1.16 (2026-12-28)
 
 * Fixed: *Load power* and the other calculated sensors could show the previous poll's values, up to a whole

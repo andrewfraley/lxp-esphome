@@ -1,0 +1,24 @@
+# EXPERIMENTAL, 12000XP with firmware ceaa-07xx only, and off unless dongle.yaml sets experimental_arc_fault_guard: true.
+# That firmware turns PV arc-fault protection off on every write to HR 179, and only the inverter's screen can turn it on
+# again.  This refuses those writes while the protection is on.  docs/DETAILS.md (Arc-fault guard) says what that means
+# for the settings in HR 179, and arc_fault_guard.h has the rule.
+#
+# Nobody has tried it on a real unit yet: the evidence is from running the factory firmware in emulation
+# (lxp-firmware/docs/31-factory-quirks.md, Q20, and docs/wiring/ARM-UART5-dongle/topics/arc-fault.md).
+
+esphome:
+  includes:
+    - ${webui_common_dir}/arc_fault_guard.h
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          static_assert(lxp::Model::${range_model} == lxp::Model::M12000XP,
+                        "experimental_arc_fault_guard is for the 12000XP only: set it to false in dongle.yaml");
+          if (id(write_veto)) return;
+          id(write_veto) = [](int reg, int word) -> const char * {
+            return lxp::arc_fault_guard_blocks(id(hr009_internal).state, reg, word)
+                       ? "it would turn PV arc-fault protection off. Change it on the inverter's screen"
+                       : nullptr;
+          };

@@ -57,7 +57,9 @@ interval:
               if (warning) ESP_LOGW("offgrid_sim", "%s", text);
               else ESP_LOGI("offgrid_sim", "%s", text);
             };
-            id(write_veto) = [](int reg, int word) { return lxp::offgrid_simulation.blocks(reg, word); };
+            id(write_veto) = [](int reg, int word) -> const char * {
+              return lxp::offgrid_simulation.blocks(reg, word) ? "a running test needs it as it is" : nullptr;
+            };
             Sim::Record record{};
             if (!flash.load(&record)) record = {};
             sim.setup(record, millis());
