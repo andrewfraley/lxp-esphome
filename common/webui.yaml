@@ -265,6 +265,7 @@ lxp_webui:
             - 'AC input range'
             - 'Run without grid'
             - 'Off-grid mode'
+            - 'Experimental off-grid simulation'
             - 'Off-grid mode P1 start'
             - 'Off-grid mode P1 end'
             - 'Off-grid mode P2 start'

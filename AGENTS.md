@@ -13,6 +13,8 @@ For every agent and human here.
   entity's name, icon or range is no longer what `docs/entities.yaml` records.  Home Assistant knows an
   entity by its name, so a changed one loses its history.  Use `--update` only for a change
   that was asked for.
+* **After editing `common/offgrid_simulation.h`, run `python3 tools/test_offgrid_simulation.py`** (it needs g++).  It cuts the
+  power at every step and checks that the inverter always gets its setting back.
 * **Raise the version with every change to the firmware**: `project: version:` in `common/core.yaml`, by 0.01
   (1.02, 1.03, ... 1.10), in the same commit or pull request.  Once per pull request is enough, however many commits it
   has.  Check `main` again just before merging: if it already has your number, take the next one.  A change
