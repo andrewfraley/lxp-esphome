@@ -20,5 +20,10 @@ For every agent and human here.
   has.  Check `main` again just before merging: if it already has your number, take the next one.  A change
   that isn't in the firmware, such as to the docs, `tools/` or comments, doesn't count.  The version is how
   someone with a problem can tell us what they are running.
+* **Whenever you raise the version, add it to [docs/CHANGELOG.md](docs/CHANGELOG.md)** in the same commit or pull request:
+  a new section at the top, `## 1.17 (YYYY-MM-DD)`, with the UTC date.  Write it for someone who runs the firmware: what they will
+  notice, on which models, with entity names as Home Assistant shows them.  Mark with ⚠️ whatever they may have to act on, such as an entity
+  that was renamed, removed or replaced.  Leave out changes that aren't in the firmware.  If you take the next number because `main`
+  already has yours, change the heading too, and keep the other version's section.
 * [docs/MAPPING.md](docs/MAPPING.md) has the rules for how registers become entities (rule 12 is
   the one on writes), and [docs/DETAILS.md](docs/DETAILS.md) how the files are laid out.

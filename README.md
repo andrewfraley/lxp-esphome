@@ -254,4 +254,5 @@ can be checked back to why it is what it is.  The rules for how registers become
 ## More details
 
 How each model's config is laid out, how its entities are named, and what differs between
-models is in [DETAILS.md](docs/DETAILS.md).
+models is in [DETAILS.md](docs/DETAILS.md).  What changed in each version is in
+[CHANGELOG.md](docs/CHANGELOG.md).
