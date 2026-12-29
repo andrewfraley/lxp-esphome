@@ -25,11 +25,13 @@ text_sensor:
     # what: The pack's name as ASCII, two characters per register, low byte first. The battery
     #       firmware sends `Battery_ID_` plus the pack's number, or on some images the pack's
     #       stored serial number when it has a valid one, so treat it as private. The high byte of
-    #       IR 5026 isn't text: it's the pack number, from 0.
+    #       IR 5026 isn't text: it's the pack number, from 0. **XR 60:** From App 0x08 it is the 16th
+    #       character instead.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-packs.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-packs.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/battery-packs.md#6000xp
-    # note: IR 5019-5025 and the low byte of IR 5026, whose high byte is the pack number
+    # note: IR 5019-5025 and the low byte of IR 5026, whose high byte is the pack number. On the XR 60
+    #       from FCAA-08xx (PackNumber_until) it is the 16th character
     id: PP_S5_S6_${n}
     device_id: battery_pack_${n}
     name: 'ID'
@@ -39,8 +41,10 @@ text_sensor:
     lambda: |-
       auto &regs = id(pack_regs)[${n} - 1];
       if (!regs[8]) return {};
+      const int until = ${PackNumber_until};
+      const int length = until > 0 && ((int) id(hr009_internal).state >> 8) >= until ? 16 : 15;
       std::string s;
-      for (int i = 0; i < 15; i++) {
+      for (int i = 0; i < length; i++) {
         char c = regs[19 + i / 2] >> (i % 2 * 8);
         if (!c) break;
         s += c;

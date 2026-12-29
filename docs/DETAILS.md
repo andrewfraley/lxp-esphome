@@ -237,6 +237,19 @@ It is close to the 18kPV, and most entities are the same.  What to know:
 * ***Quick charge*** starts a charge from the grid for 60 minutes.  *Quick charge time* can be changed only while it is
   on, counts down, and can't be set to 0: turn *Quick charge* off instead.  The 18kPV works the same way.
 
+### FCAA-08xx
+
+What the inverter's own firmware FCAA-08xx (such as FCAA-080B) changes, compared with FCAA-07xx.  All of it comes from
+running the firmware in an emulator, not from a real XR 60:
+
+* **The update resets *AC couple end voltage* to 113 V**, whatever it was.  Set it again if you use AC coupling.
+* **A changed setting is saved 15 to 30 minutes later.**  It works at once, and *Restart inverter* saves it first, but if the
+  inverter loses all power before that, it comes back with the old value.
+* *Battery discharge start import power* goes up to 32767 W.  The inverter refuses more.
+* *AC couple power present* works again.  On FCAA-07xx it was always off.
+* With more than four battery packs, only packs with an ID like `Battery_ID_05` can be told apart.  The others stay unknown.
+* The off-grid overload limits now follow the off-grid voltage: 16.2 kW at 240 V, but 14.0 kW at 208 V.
+
 ## EG4 GridBOSS
 
 `gridboss/gridboss.yaml` comes from the lxp-firmware GridBOSS pass: the factory firmware (`IAAB-16xx` and

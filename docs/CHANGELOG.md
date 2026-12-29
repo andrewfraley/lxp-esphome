@@ -6,6 +6,13 @@ interface, in Home Assistant's device info and in the log.  Dates are when the v
 ⚠️ marks a change that you may have to act on, such as an entity that was removed or replaced.
 Versions like FAAB-20xx are the inverter's own firmware, shown in *Firmware version*.
 
+## 1.19 (2026-12-29)
+
+* XR 60: fixed the battery packs on inverter firmware FCAA-08xx (such as FCAA-080B), where they would have been mixed up or
+  missing.  With more than four packs, a pack whose ID isn't like `Battery_ID_05` stays unknown there.  Not tried on a real inverter.
+* ⚠️ XR 60: check *AC couple end voltage* after an update to FCAA-08xx, which resets it to 113 V.
+  [What else changes](DETAILS.md#fcaa-08xx).
+
 ## 1.18 (2026-12-28)
 
 * 12000XP with firmware ceaa-07xx only: an experimental [arc-fault guard](DETAILS.md#arc-fault-guard).  On that firmware, changing

@@ -66,7 +66,9 @@ Each rule is marked:
      charge-voltage reference (IR 5004) and the sensor numbers (IR 5016).
    - File a slot by the pack number in the high byte of its register 26 (IR 5026,
      5056, 5086, 5116), never by its position: with more than four packs the slots
-     rotate. Read all 120 registers at once, never part of the range.
+     rotate. Read all 120 registers at once, never part of the range. Exception: the XR 60 from
+     FCAA-08xx doesn't serve the number (`PackNumber_until`), so there it comes from an ID like
+     `Battery_ID_05`, or from the position with four packs or fewer. Other packs are left out.
    - 28 is the most the 12000XP and 6000XP ever show, so it's the limit on every
      model.
    - IDs are the analysis field names plus `_<pack>`, counting from 1
@@ -1104,7 +1106,8 @@ byte of HR 10 (`hr010_internal`). Until they are read, the entity is unknown and
 The YAMLs were last brought in line with lxp-firmware `main` at:
 
     analysis-base: 490bf03
-    ahead of base: 439f4aa (the ranges that follow the rating and the grid)
+    ahead of base: 439f4aa (the ranges that follow the rating and the grid),
+                   60fbb87 (XR 60 FCAA-080B)
 
 That is the commit whose `fields.md` and per-register docs the YAMLs match.
 If later commits are applied out of turn, list them on an `ahead of base:` line

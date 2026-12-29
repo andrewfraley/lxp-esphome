@@ -123,14 +123,14 @@ binary_sensor:
     modbus_controller_id: inverter_1
     # what: Set while AC couple is active and its power (IR 153) isn't 0. The name is ours. **18kPV:**
     #       More than 135 W from the AC couple, and the settings allow it. Off-grid only while the
-    #       battery may take it (HR 220-223). **XR 60:** Only on App 0x06: more than about 135 W flows
-    #       in at the generator port with AC couple on. On 0x07 it is always 0.
+    #       battery may take it (HR 220-223). **XR 60:** More than about 135 W flows in at the generator
+    #       port with AC couple on. Not on App 0x07, where it is always 0.
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#18kpv
     #  via: lxp-firmware/docs/wiring/ARM-UART5-dongle/topics/ac-couple-smart-load.md#xr-60
     # note: The analysis names the register (ACInputType) but not this bit; ACCoupleFlow is its own row
     # note: Published on the 12000XP, 18kPV and XR 60. Internal on the 6000XP, where it is rated low
-    # note: XR 60: only App 0x06 sets it; from 0x07 it stays off whatever flows
+    # note: XR 60: App 0x07 never sets it; 0x06 and 0x08 do
     # note: Mostly repeats *AC couple active* with *AC couple power* above 0; kept by owner decision
     #       (2026-12), as it is the only flag of its own for power flowing in from the AC couple
     id: ACCoupleFlow

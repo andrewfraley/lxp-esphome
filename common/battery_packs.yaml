@@ -12,6 +12,10 @@
 #     packs, each read of the whole range shows the next four.
 #   - The high byte of a slot's register 26 is the pack's number, from 0.  Values are filed
 #     by that number, never by the slot they came in.
+#   - The XR 60 from FCAA-08xx (PackNumber_until) has the 16th character of the pack's ID there
+#     instead.  Its slots still go 0-3, 4-7, ..., so the pack number comes from an ID like
+#     Battery_ID_05, or from the slot when total_battery_packs is 4 or less.  Any other pack is left
+#     out, since nothing says which four packs a read shows.
 #   - An empty slot reads all 0, number included, so the pack voltage tells it from pack 0.
 #   - One read must take all four slots: the 18kPV moves on after any read in the range, so
 #     split reads would mix packs.
@@ -22,6 +26,8 @@
 substitutions:
   # Set in dongle.yaml.
   total_battery_packs: 0
+  # Set per model: the first App version that has no pack number.  0: every version has it.
+  PackNumber_until: 0
 
 packages:
   pack_1: !include {file: battery_pack.yaml, vars: {n: 1}, condition: "${total_battery_packs|int >= 1}"}
@@ -94,9 +100,25 @@ script:
                       on_response:
                         - lambda: |-
                             if (values.size() < 120) return;
+                            const int until = ${PackNumber_until};
+                            if (until > 0 && std::isnan(id(hr009_internal).state)) return;
+                            const bool numbered = until == 0 || ((int) id(hr009_internal).state >> 8) < until;
                             for (int slot = 0; slot < 4; slot++) {
                               auto regs = values.subspan(slot * 30, 27);
                               int pack = regs[26] >> 8;
+                              if (!numbered && regs[8] != 0) {
+                                char name[17] = {};
+                                for (int i = 0; i < 16; i++) name[i] = regs[19 + i / 2] >> (i % 2 * 8);
+                                int n = 0;
+                                if (sscanf(name, "Battery_ID_%2d", &n) == 1 && n > 0 && (n - 1) % 4 == slot) {
+                                  pack = n - 1;
+                                } else if (${total_battery_packs} <= 4) {
+                                  pack = slot;
+                                } else {
+                                  ESP_LOGW("battery", "Can't tell which pack %s is on this inverter firmware", name);
+                                  continue;
+                                }
+                              }
                               if (regs[8] == 0 || pack >= ${total_battery_packs}) continue;
                               std::copy(regs.begin(), regs.end(), id(pack_regs)[pack].begin());
                               id(pack_seen) |= 1UL << pack;

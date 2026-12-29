@@ -63,6 +63,9 @@ substitutions:
   supports_inverter: true
   # Not: ac_first, bus_negative, diagnostics, fans, grid_protection, load, parallel.
 
+  # Battery packs (../common/battery_packs.yaml).
+  PackNumber_until: 0x08  # FCAA-08xx has no pack number
+
   # Battery setup (../common/battery_setup.yaml).
   FunctionEn1_ubChgLastEn_internal: false
   ChargeVoltRef_holding_min: 80  # manual silent, firmware enforces 80
@@ -97,7 +100,7 @@ substitutions:
   CutVoltForDischg_min: 75  # manual silent, firmware enforces 75
   OngridEOD_Voltage_min: 75  # manual silent, firmware enforces 75
   PtoUserStartdischg_min: 1  # manual silent, firmware enforces 1
-  PtoUserStartdischg_max: 65535  # manual silent, firmware enforces nothing, EG4's app says 65535
+  PtoUserStartdischg_max: 65535  # manual silent, firmware enforces 32767 from FCAA-08xx and nothing before, EG4's app says 65535
 
   # Generator (../common/generator.yaml, generator_windows.yaml).
   GenWindows_since: 0
