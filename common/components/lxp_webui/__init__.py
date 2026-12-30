@@ -40,6 +40,7 @@ import esphome.final_validate as fv
 from esphome.const import (
     CONF_ADDRESS,
     CONF_AP,
+    CONF_DISABLED_BY_DEFAULT,
     CONF_ICON,
     CONF_ID,
     CONF_INTERNAL,
@@ -361,7 +362,8 @@ def _registers() -> str:
 
 async def _assign_topics(topics) -> str:
     """Give every entity its web_server sorting group and weight, as a web_server: block on each
-    would.  Returns a script line with the section title of each entity that has one, by name."""
+    would.  Returns script lines with the names of the topics that have entities, in order, and with the
+    section title of each entity that has one, by name."""
     # In the order they show: (pattern, group, section title, weight).
     patterns = []
     for topic in topics:
@@ -370,7 +372,7 @@ async def _assign_topics(topics) -> str:
                 title = section.get(CONF_TITLE)
                 patterns.append((re.compile(name), topic, title, len(patterns)))
 
-    titles, unsorted = {}, []
+    titles, unsorted, used = {}, [], set()
     for entity in _published_entities():
         name = entity[CONF_NAME]
         # The battery packs and smart ports are sub-devices, with names that only make sense together.
@@ -381,6 +383,8 @@ async def _assign_topics(topics) -> str:
             unsorted.append(name)
             continue
         _, topic, title, weight = found
+        if not entity.get(CONF_DISABLED_BY_DEFAULT):  # the interface leaves those out
+            used.add(str(topic[CONF_SORTING_GROUP_ID]))
         if device:
             weight += 1000 * int(re.search(r"\d+$", device)[0])
         elif title:
@@ -394,7 +398,14 @@ async def _assign_topics(topics) -> str:
             "No topic in webui.yaml for: %s.  The web interface lists them last.",
             ", ".join(sorted(unsorted)),
         )
-    return f"window.LXP_SECTIONS={json.dumps(titles, separators=(',', ':'))};\n"
+    groups = sorted(
+        CORE.config["web_server"][web_server.CONF_SORTING_GROUPS], key=lambda g: g[CONF_SORTING_WEIGHT]
+    )
+    names = [group[CONF_NAME] for group in groups if str(group[CONF_ID]) in used]
+    return (
+        f"window.LXP_TOPICS={json.dumps(names, separators=(',', ':'))};\n"
+        f"window.LXP_SECTIONS={json.dumps(titles, separators=(',', ':'))};\n"
+    )
 
 
 def _add_gzipped(name: str, text: str) -> None:

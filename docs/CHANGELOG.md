@@ -6,6 +6,11 @@ interface, in Home Assistant's device info and in the log.  Dates are when the v
 ⚠️ marks a change that you may have to act on, such as an entity that was removed or replaced.
 Versions like FAAB-20xx are the inverter's own firmware, shown in *Firmware version*.
 
+## 1.22 (2026-12-30)
+
+* All models: the tabs and topics of the web interface can be clicked right away.  While the page was still loading they flickered,
+  and most clicks did nothing.  All topics now show from the start, instead of one by one, and a page opened at a topic stays on it.
+
 ## 1.21 (2026-12-30)
 
 * All models: three new diagnostic entities about the board that runs this firmware.  *Board firmware version* is the version of this

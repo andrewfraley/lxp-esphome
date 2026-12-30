@@ -487,16 +487,36 @@ function drawBasis(list, topic) {
     topic === list.entities.find(entity => entity.name === "AC couple")?.sorting_group;
   basisNote.hidden = !shown;
   if (!shown) return;
+  // Only when it changed, or its link can't be clicked while the page loads (drawLinks).
+  const state = JSON.stringify([basis.value, basis.sorting_group]);
+  if (basisNote.dataset.state === state) return;
+  basisNote.dataset.state = state;
   basisNote.replaceChildren("AC couple and smart load start and end by ",
     html("b", {}, unknown(basis.value) ? "SOC or voltage" : basis.value), ", as set by ",
     link(BASIS, basis.sorting_group), " under ", basis.sorting_group,
     ". It also picks which of the battery's discharge limits apply.");
 }
 
-function link(name, target, current) {
-  const element = html("a", { href: `#${encodeURIComponent(target)}` }, name);
-  if (current) element.setAttribute("aria-current", "page");
-  return element;
+const link = (name, target) => html("a", { href: `#${encodeURIComponent(target)}` }, name);
+
+// links: [name, target, current].  Keeps the elements that are already there and only touches what
+// changed: a click only counts if the element is still the same when the button is released.
+function drawLinks(nav, links) {
+  const old = new Map([...nav.children].map(element => [element.textContent, element]));
+  const elements = links.map(([name, target, current]) => {
+    const element = old.get(name) ?? link(name, target);
+    old.delete(name);
+    const { hash } = link(name, target);
+    if (element.hash !== hash) element.href = hash || "#";
+    if (current !== element.hasAttribute("aria-current")) {
+      current ? element.setAttribute("aria-current", "page") : element.removeAttribute("aria-current");
+    }
+    return element;
+  });
+  for (const element of old.values()) element.remove();
+  elements.forEach((element, i) => {
+    if (nav.children[i] !== element) nav.insertBefore(element, nav.children[i] ?? null);
+  });
 }
 
 function drawTabs(app) {
@@ -504,20 +524,24 @@ function drawTabs(app) {
   const list = main.querySelector("esp-entity-table");
   const headers = [...list.shadowRoot.querySelectorAll(".tab-header")];
   const names = headers.map(header => header.textContent.trim());
+  // Every topic from the start, though the entities arrive one by one: LXP_TOPICS is from the build.
+  // Any other is of entities that webui.yaml has no topic for.
+  const built = globalThis.LXP_TOPICS ?? [];
+  const all = [...built, ...names.filter(name => !built.includes(name))];
   const topic = chosen();
   const onBackup = Boolean(backup) && topic === BACKUP;
   if (backup) backup.hidden = !onBackup;
   // An unknown topic, such as an old bookmark, shows everything.
-  const current = topic && (names.includes(topic) || !names.length ? topic : ALL);
+  const current = topic && (all.includes(topic) ? topic : ALL);
   if (current && !onBackup) lastTopic = current;
   overview.hidden = Boolean(current);
   main.hidden = topics.hidden = !current || onBackup;
   drawBasis(list, onBackup ? null : current);
   readOnly.hidden = !current || onBackup || !globalThis.LXP_READ_ONLY;
-  tabs.replaceChildren(
-    link("Overview", "", !current), link("Advanced", lastTopic ?? names[0] ?? ALL, Boolean(current) && !onBackup),
-    ...(backup ? [link("Backup", BACKUP, onBackup)] : []));
-  topics.replaceChildren(...[...names, ALL].map(name => link(name, name, name === current)));
+  drawLinks(tabs, [
+    ["Overview", "", !current], ["Advanced", lastTopic ?? all[0] ?? ALL, Boolean(current) && !onBackup],
+    ...(backup ? [["Backup", BACKUP, onBackup]] : [])]);
+  drawLinks(topics, [...all, ALL].map(name => [name, name, name === current]));
 
   for (const entity of list.entities) {
     if (entity.has_action && locked(entity)) {
