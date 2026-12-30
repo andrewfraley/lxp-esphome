@@ -269,3 +269,38 @@ dialog button[value=""] { color: var(--text); background: none; border-color: va
 #overview .card th:first-child { padding-left: 0; white-space: nowrap; }
 #overview .card table { margin: 0; }
 #overview .scroll { overflow-x: auto; }
+
+/* ---- Backup, added by backup.js ---- */
+
+#backup { padding: 12px 8px 0; color: var(--text); max-width: 900px; margin: 0 auto; font-size: 15px; line-height: 1.45; }
+#backup .panel { background: var(--card); border: 1px solid var(--line); border-radius: 6px; margin: 0 0 12px; padding: 12px 14px; }
+#backup h2 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+#backup h3 { margin: 0 0 8px; font-size: 16px; font-weight: 600; }
+#backup h4 { margin: 0; font-size: 14px; font-weight: 600; }
+#backup p { margin: 0 0 10px; }
+#backup small { font-size: 12px; font-weight: 400; color: var(--muted); }
+#backup .warn, #backup .problem { color: var(--text); border-left: 4px solid var(--warning); padding-left: 8px; }
+#backup .problem { border-color: var(--fault); }
+#backup .problem:empty, #backup .job:empty { display: none; }
+#backup .job { font-weight: 600; }
+#backup button { border: 1px solid var(--accent); border-radius: 4px; cursor: pointer; font-family: inherit; min-height: 36px; }
+#backup button.second { color: var(--text); background: none; border-color: var(--line); }
+#backup button:disabled { opacity: .5; cursor: default; }
+#backup input[type=checkbox] { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+#backup input[type=file] { max-width: 100%; box-sizing: border-box; padding: 6px; font-family: inherit; font-size: 15px; }
+#backup .check { display: flex; align-items: flex-start; gap: 10px; margin: 0 0 12px; }
+#backup .stage summary { cursor: pointer; font-weight: 600; }
+#backup .stage summary small, #backup h3 small { margin-left: 10px; }
+#backup .stage.active { border: 2px solid var(--accent); }
+#backup .group { border: 1px solid var(--line); border-radius: 6px; margin: 10px 0; overflow: hidden; }
+#backup .grouphead { display: flex; align-items: center; gap: 10px; padding: 4px 10px; min-height: 36px; background: var(--row); }
+#backup .grouphead button { margin-left: auto; padding: 3px 10px; min-height: 30px; }
+#backup .row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-top: 1px solid var(--line); }
+#backup label.row { cursor: pointer; }
+#backup .row .name { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+#backup .row small { display: block; }
+#backup .row small.warn { color: var(--text); margin-top: 3px; }
+#backup .row .values { flex: 0 1 auto; max-width: 50%; text-align: right; overflow-wrap: anywhere; }
+#backup .actions { margin-top: 10px; }
+#backup dialog.wide { width: min(520px, 86vw); max-height: 85vh; overflow: auto; box-sizing: border-box; }
+#backup dialog ul { margin: 0 0 16px; padding-left: 20px; }

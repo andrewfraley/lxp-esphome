@@ -62,6 +62,7 @@ web_server:
   # for changes only.
 
 lxp_webui:
+  id: lxp_web
   modbus_controller_id: inverter_1
   colors: ${webui_common_dir}/webui/colors-${color_scheme}.css
   script: ${webui_common_dir}/webui/webui.js

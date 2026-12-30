@@ -78,6 +78,7 @@ substitutions:
   # default, in a file of that name.
   experimental_offgrid_simulation: false
   experimental_arc_fault_guard: false
+  experimental_backup_restore: false
 
 packages:
   # How it's reached: wifi_network.yaml or wifi_hotspot.yaml.
@@ -119,6 +120,8 @@ packages:
   webui: !include {file: webui.yaml, condition: "${web_interface}"}
   experimental_offgrid_simulation: !include {file: experimental_offgrid_simulation.yaml, condition: "${experimental_offgrid_simulation}"}
   experimental_arc_fault_guard: !include {file: experimental_arc_fault_guard.yaml, condition: "${experimental_arc_fault_guard}"}
+  # A page of the web interface, so without that there's nothing to add it to.
+  experimental_backup_restore: !include {file: experimental_backup_restore.yaml, condition: "${experimental_backup_restore and web_interface}"}
 
 esphome:
   includes:
@@ -133,7 +136,7 @@ esphome:
   # Assistant's device info and in the log.
   project:
     name: jsharkey.lxp-esphome
-    version: "1.19"
+    version: "1.20"
   on_boot:
     priority: -100
     then:
@@ -318,6 +321,7 @@ script:
                   # The log of what was changed.  A write that fails also logs a warning below.
                   - lambda: |-
                       const int value = (request[3] << 8) | request[4];
+                      id(write_sent) = (request[1] << 8) | request[2];
                       ESP_LOGI("lxp", "HR %d write sent: %d (0x%04X)",
                                (request[1] << 8) | request[2], value, value);
                   # Re-read everything (settings and telemetry) at once instead of waiting for
@@ -326,12 +330,15 @@ script:
                   # hrNNN_internal copies back.
                   - script.execute: full_refresh
                 on_response:
-                  - lambda: 'id(write_retries) = 0;'
+                  - lambda: |-
+                      id(write_retries) = 0;
+                      if (id(write_result)) id(write_result)(id(write_sent), 0, nullptr);
                 on_error:
                   - lambda: |-
                       id(write_retries) = 0;
                       ESP_LOGW("lxp", "HR %d write refused by the inverter: exception %d",
                                (request[1] << 8) | request[2], (int) exception_code);
+                      if (id(write_result)) id(write_result)((request[1] << 8) | request[2], (int) exception_code, nullptr);
                 on_no_response: !lambda |-
                   // Up to 4 retries, the modbus_controller default.
                   if (id(write_retries) < 4) {
@@ -340,13 +347,17 @@ script:
                   }
                   id(write_retries) = 0;
                   ESP_LOGW("lxp", "HR %d write got no reply", (request[1] << 8) | request[2]);
+                  if (id(write_result)) id(write_result)((request[1] << 8) | request[2], -1, "no reply");
                   return false;
                 on_not_sent:
-                  - lambda: 'ESP_LOGW("lxp", "HR %d write not sent", (request[1] << 8) | request[2]);'
+                  - lambda: |-
+                      ESP_LOGW("lxp", "HR %d write not sent", (request[1] << 8) | request[2]);
+                      if (id(write_result)) id(write_result)((request[1] << 8) | request[2], -1, "not sent");
           else:
             - lambda: |-
                 const char *why = id(write_veto) ? id(write_veto)(reg, word) : nullptr;
                 ESP_LOGW("lxp", "HR %d not written: %s", reg, why ? why : "settings are read-only");
+                if (id(write_result)) id(write_result)(reg, -1, why ? why : "settings are read-only");
             - script.execute: refused_refresh
   # Write several holding registers at once (function 16), for a block that the inverter takes only whole: the
   # 18kPV's weekly schedule, 8 registers a day.  settings_read_only refuses it as write_holding does; the
@@ -455,6 +466,14 @@ globals:
   # nullptr lets it go.  Only one package can use it, so far for different models.
   - id: write_veto
     type: std::function<const char *(int reg, int word)>
+  # The register that write_holding sent last, for its on_response, which isn't told.
+  - id: write_sent
+    type: int
+    initial_value: '0'
+  # Told how each write by write_holding ended: 0 when the inverter took it, its exception code, or -1 and why.
+  # Only experimental_backup_restore.yaml uses it.
+  - id: write_result
+    type: std::function<void(int reg, int code, const char *why)>
   # Retries used so far by write_holding and write_holding_bits.
   - id: write_retries
     type: int

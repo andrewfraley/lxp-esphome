@@ -15,6 +15,9 @@ For every agent and human here.
   that was asked for.
 * **After editing `common/offgrid_simulation.h`, run `python3 tools/test_offgrid_simulation.py`** (it needs g++).  It cuts the
   power at every step and checks that the inverter always gets its setting back.
+* **After adding, removing or changing an entity that writes a setting, run `python3 tools/restore_data.py ../lxp-firmware`** (it needs
+  PyYAML and a checkout of lxp-firmware) and commit what it changes in `common/webui/restore/`.  After that, or after editing
+  `common/webui/backup.js`, run `node tools/test_backup.mjs`.
 * **Raise the version with every change to the firmware**: `project: version:` in `common/core.yaml`, by 0.01
   (1.02, 1.03, ... 1.10), in the same commit or pull request.  Once per pull request is enough, however many commits it
   has.  Check `main` again just before merging: if it already has your number, take the next one.  A change

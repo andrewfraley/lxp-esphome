@@ -396,6 +396,42 @@ It's off unless you set `experimental_arc_fault_guard: true` in `dongle.yaml` an
   default* does too.
 * A build for any other model stops with an error.
 
+## Backup and restore
+
+⚠️ **Experimental, and nobody has restored a real inverter with it yet.**  It adds a *Backup* tab to the web interface, for three things:
+
+* **Download backup** saves every register that we know of to one JSON file, just as read: the settings, and the readings at that
+  moment.  That makes it a debug dump too.  It changes nothing on the inverter.  *Leave out serial numbers* is for a file that
+  you share, but look through it yourself as well.
+* **Compare**: pick a backup, and see every setting that differs from the inverter.  This changes nothing either.
+* **Restore** the settings that you tick.  Nothing is ticked for you, and every write is confirmed once more.  On the
+  GridBOSS there is only the backup and the comparison.
+
+It's off unless you set `experimental_backup_restore: true` in `dongle.yaml` and flash, with `web_interface: true`.  With
+`settings_read_only: true` it still backs up and compares.  All of it needs the web password, as the file has the serial number.
+
+**Before you restore**, download a backup of how the inverter is now.  Then go through the five stages:
+
+1. Battery type and grid meter, which other limits depend on.
+1. Presets, such as the grid profile and nominal voltage, which make the inverter load a block of other settings.
+1. Feature switches, without which some later settings are refused.
+1. Linked limits that can't cross each other.  Tick the whole group.
+1. Everything else.
+
+* **The inverter may restart** after some settings in the first stages, and the page then waits for it.  If you're cut off, or the
+  dongle restarts too, open the page and pick the same file again: it compares again, so only what still differs is left.
+* **It stops at the first setting that the inverter refuses**, and says which.  Some are only taken in standby, which stops the
+  inverter.  The page says so, and leaves that to you.
+* **Another inverter's backup** works only on the same model, and has to be confirmed.  If the firmware differs, settings that we know
+  changed between the two versions are left out.
+* **Never restored**, but listed under *Not restored*: anything that isn't a setting in this firmware, the serial number, commands, and
+  on the 18kPV the weekly schedule and the meter CTs.  The Modbus address, clock and power rating are never written either.
+* **On a 12000XP with ceaa-07xx**, restoring the settings that the [arc-fault guard](#arc-fault-guard) is about turns *PV arc-fault
+  protection* off.  The page warns about that.
+* **With inverters in parallel**, many settings are copied to the others.  Restore one, then compare the next.
+
+The order comes from the factory firmware's own write handlers, run in emulation on one version for each inverter model.
+
 ## Read-only settings
 
 With `settings_read_only: true` in `dongle.yaml`, the only registers ever written are the
@@ -490,6 +526,8 @@ Experiments aren't groups: `dongle.yaml` turns them on, never a model.  Each is 
 
 * `experimental_offgrid_simulation`, 18kPV only ([above](#off-grid-simulation)).  Its logic is in `common/offgrid_simulation.h`.
 * `experimental_arc_fault_guard`, 12000XP with ceaa-07xx only ([above](#arc-fault-guard)).  Its rule is in `common/arc_fault_guard.h`.
+* `experimental_backup_restore`, all models ([above](#backup-and-restore)).  Its page is `common/webui/backup.js`, and what that
+  knows about each setting is in `common/webui/restore/`, which `tools/restore_data.py` makes.
 
 Some of them need a word more:
 
@@ -526,6 +564,9 @@ directories side by side, as they are here, since the includes are relative.
   file.  It needs ESPHome and PyYAML.
 * `python3 tools/entities.py --compare <directory>`: everything that differs from another checkout,
   internal entities and comments included.  Use it when you move entities between files.
+* `python3 tools/restore_data.py ../lxp-firmware --check`: the data for restoring is up to date with the entities and with
+  lxp-firmware's register map.  Without `--check` it makes the data again.  It needs PyYAML and a checkout of lxp-firmware.
+* `node tools/test_backup.mjs`: tests the backup page's logic against a simulated inverter.
 
 ## Web interface
 
@@ -542,6 +583,10 @@ directories side by side, as they are here, since the includes are relative.
   `webui.js` and the v3 interface itself.  When it builds, it takes the copy that ESPHome carries for `local: true`, and adds the
   icons the config uses.  `local: true` itself isn't used: that page ignores `css_include` and `js_include`, and
   downloads its icons from the internet.
+
+* `common/webui/backup.js` (served by `lxp_webui`, only with `experimental_backup_restore`): the *Backup* tab.  It does all the thinking.
+  The dongle only reads a range of registers or writes one, as jobs: `/webui/registers` starts one and `/webui/job` says how it went.
+  A write says what the register held, and is refused if that has changed.
 
 The history is 288 samples, each a 5-minute average, for an inverter's PV, battery, grid, load, AC couple (plus generator on
 the 18kPV) and SOC.  Time when the inverter didn't answer shows as a gap.  As in the Monitor Center's graph, battery

@@ -14,6 +14,7 @@ Used by webui.yaml, which has the overview of how the pieces fit together.
 - /webui/live: current values, as JSON.
 - /webui/history: the last 24 hours, as int16 samples (see lxp_webui.h).
 - /webui/clock: sets the device's clock from the browser's, and with it the inverter's.
+- /webui/backup.js, /webui/registers and /webui/job: the backup page, only with backup: (experimental_backup_restore.yaml).
 - The password: anyone can look, but every POST, which is how all changes are made, needs it.
 - On a device that is only ever a hotspot, what makes a phone that joins open the page by itself.
 """
@@ -42,6 +43,7 @@ from esphome.const import (
     CONF_ICON,
     CONF_ID,
     CONF_INTERNAL,
+    CONF_MODEL,
     CONF_NAME,
     CONF_PASSWORD,
     CONF_PLATFORM,
@@ -57,11 +59,15 @@ _LOGGER = logging.getLogger(__name__)
 
 DEPENDENCIES = ["web_server", "modbus_controller"]
 
+CONF_BACKUP = "backup"
 CONF_BITMASK = "bitmask"
 CONF_COLORS = "colors"
+CONF_DATA = "data"
 CONF_MODBUS_CONTROLLER_ID = "modbus_controller_id"
 CONF_NAMES = "names"
+CONF_ON_READ = "on_read"
 CONF_ON_SET_CLOCK = "on_set_clock"
+CONF_ON_WRITE = "on_write"
 CONF_OVERVIEW = "overview"
 CONF_READ_ONLY = "read_only"
 CONF_SCRIPT = "script"
@@ -200,6 +206,13 @@ CONFIG_SCHEMA = cv.All(_drop_empty, cv.Schema(
         cv.Required(CONF_PASSWORD): cv.sensitive(cv.string_strict),
         cv.Required(CONF_SET_CLOCK): cv.boolean,
         cv.Required(CONF_ON_SET_CLOCK): automation.validate_automation(single=True),
+        cv.Optional(CONF_BACKUP): {
+            cv.Required(CONF_MODEL): cv.string_strict,
+            cv.Required(CONF_SCRIPT): cv.file_,
+            cv.Required(CONF_DATA): cv.directory,  # with a <model>.json for each model that can be restored
+            cv.Required(CONF_ON_READ): automation.validate_automation(single=True),
+            cv.Required(CONF_ON_WRITE): automation.validate_automation(single=True),
+        },
         cv.Required(CONF_TOPICS): cv.ensure_list(
             cv.All(
                 {
@@ -417,6 +430,24 @@ async def to_code(config):
     cg.add(var.set_password(config[CONF_PASSWORD]))
     await automation.build_automation(var.get_set_clock_trigger(), [], config[CONF_ON_SET_CLOCK])
 
+    if backup := config.get(CONF_BACKUP):
+        cg.add_define("LXP_WEBUI_BACKUP")
+        await automation.build_automation(
+            var.get_read_trigger(), [(bool, "holding"), (int, "start"), (int, "count")], backup[CONF_ON_READ]
+        )
+        await automation.build_automation(
+            var.get_write_trigger(), [(int, "reg"), (int, "from"), (int, "to")], backup[CONF_ON_WRITE]
+        )
+        data = CORE.relative_config_path(backup[CONF_DATA]) / f"{backup[CONF_MODEL]}.json"
+        data = json.loads(data.read_text("utf-8")) if data.exists() else None
+        values = {"LXP_MODEL": backup[CONF_MODEL], "LXP_RESTORE": data}
+        lines = "".join(
+            f"globalThis.{name}={json.dumps(value, ensure_ascii=False, separators=(',', ':'))};\n"
+            for name, value in values.items()
+        )
+        backup_script = CORE.relative_config_path(backup[CONF_SCRIPT]).read_text("utf-8")
+        _add_gzipped("LXP_WEBUI_BACKUP_SCRIPT", lines + backup_script)
+
     hotspot = _is_hotspot(CORE.config)
     if hotspot:
         # Answer every name with the device's address, and send every unknown page to ours, so a phone's
@@ -431,6 +462,7 @@ async def to_code(config):
         "LXP_READ_ONLY": config[CONF_READ_ONLY],
         "LXP_SET_CLOCK": config[CONF_SET_CLOCK],
         "LXP_HOTSPOT": hotspot,
+        "LXP_BACKUP": CONF_BACKUP in config,
         "LXP_VERSION": CORE.config["esphome"].get(CONF_PROJECT, {}).get(CONF_VERSION),
     }
     options = "".join(f"window.{name}={json.dumps(value)};\n" for name, value in options.items())

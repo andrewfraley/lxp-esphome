@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <cstdint>
+#include <string>
 #include <vector>
 
 #include "esphome/components/binary_sensor/binary_sensor.h"
@@ -21,6 +22,10 @@ extern const uint8_t LXP_WEBUI_SCRIPT[];
 extern const size_t LXP_WEBUI_SCRIPT_SIZE;
 extern const uint8_t LXP_WEBUI_COLORS[];
 extern const size_t LXP_WEBUI_COLORS_SIZE;
+#ifdef LXP_WEBUI_BACKUP
+extern const uint8_t LXP_WEBUI_BACKUP_SCRIPT[];
+extern const size_t LXP_WEBUI_BACKUP_SCRIPT_SIZE;
+#endif
 
 namespace esphome::lxp_webui {
 
@@ -50,6 +55,13 @@ class LxpWebUi final : public PollingComponent, public AsyncWebHandler {
 
   void set_password(const char *password) { this->password_ = password; }
   Trigger<> *get_set_clock_trigger() { return &this->set_clock_trigger_; }
+#ifdef LXP_WEBUI_BACKUP
+  Trigger<bool, int32_t, int32_t> *get_read_trigger() { return &this->read_trigger_; }
+  Trigger<int32_t, int32_t, int32_t> *get_write_trigger() { return &this->write_trigger_; }
+  /// How the read or write of the backup page ended, from the main loop: 0 and the registers, the inverter's exception
+  /// code, or -1 and why.  Registers can come with the last one too.
+  void finish_job(int code, const char *why, const std::vector<uint16_t> &words);
+#endif
 
   void setup() override;
   void update() override;
@@ -90,11 +102,32 @@ class LxpWebUi final : public PollingComponent, public AsyncWebHandler {
   void send_history_(AsyncWebServerRequest *request);
   bool is_allowed_(AsyncWebServerRequest *request) const;
   void set_clock_(AsyncWebServerRequest *request);
+#ifdef LXP_WEBUI_BACKUP
+  void start_job_(AsyncWebServerRequest *request);
+  void send_job_(AsyncWebServerRequest *request);
+#endif
 
   web_server_base::WebServerBase *base_;
   modbus_controller::ModbusController *controller_;
   const char *password_{""};
   Trigger<> set_clock_trigger_;
+#ifdef LXP_WEBUI_BACKUP
+  // One read or write at a time for the backup page.  The answer can take seconds, and the web server has only one
+  // task, so the page starts a job and then asks for it by its number.  Shared with that task, under lock_.
+  struct Job {
+    uint32_t id{0};
+    bool busy{false};
+    uint32_t started{0};
+    int code{0};
+    std::string why;
+    std::vector<uint16_t> words;
+  };
+  // Longer than all the retries take.  After this, another job may start.
+  static constexpr uint32_t JOB_TIMEOUT_MS = 120000;
+  Job job_;
+  Trigger<bool, int32_t, int32_t> read_trigger_;
+  Trigger<int32_t, int32_t, int32_t> write_trigger_;
+#endif
   std::vector<Value> values_;
   std::vector<Flag> flags_;
   std::vector<Term> terms_;

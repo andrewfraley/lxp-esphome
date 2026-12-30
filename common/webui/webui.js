@@ -467,6 +467,8 @@ const ALL = "All";
 const tabs = html("nav", { class: "tabs", "aria-label": "Views" });
 const topics = html("nav", { class: "topics", "aria-label": "Topics" });
 const chosen = () => decodeURIComponent(location.hash.slice(1));
+const BACKUP = "Backup"; // the page of webui/backup.js, if it's built in
+let backup = null;
 let lastTopic = null; // where Advanced opens again
 const entityOf = new WeakMap(); // by row
 // The settings, when built with settings_read_only.  The one button left, for the clock, still works.
@@ -503,15 +505,18 @@ function drawTabs(app) {
   const headers = [...list.shadowRoot.querySelectorAll(".tab-header")];
   const names = headers.map(header => header.textContent.trim());
   const topic = chosen();
+  const onBackup = Boolean(backup) && topic === BACKUP;
+  if (backup) backup.hidden = !onBackup;
   // An unknown topic, such as an old bookmark, shows everything.
   const current = topic && (names.includes(topic) || !names.length ? topic : ALL);
-  if (current) lastTopic = current;
+  if (current && !onBackup) lastTopic = current;
   overview.hidden = Boolean(current);
-  main.hidden = topics.hidden = !current;
-  drawBasis(list, current);
-  readOnly.hidden = !current || !globalThis.LXP_READ_ONLY;
+  main.hidden = topics.hidden = !current || onBackup;
+  drawBasis(list, onBackup ? null : current);
+  readOnly.hidden = !current || onBackup || !globalThis.LXP_READ_ONLY;
   tabs.replaceChildren(
-    link("Overview", "", !current), link("Advanced", lastTopic ?? names[0] ?? ALL, Boolean(current)));
+    link("Overview", "", !current), link("Advanced", lastTopic ?? names[0] ?? ALL, Boolean(current) && !onBackup),
+    ...(backup ? [link("Backup", BACKUP, onBackup)] : []));
   topics.replaceChildren(...[...names, ALL].map(name => link(name, name, name === current)));
 
   for (const entity of list.entities) {
@@ -767,6 +772,20 @@ await app.updateComplete;
 app.shadowRoot.querySelector("main").before(tabs, signInNote(), overview, topics, readOnly, basisNote);
 if (globalThis.LXP_VERSION) {
   app.shadowRoot.append(html("footer", { class: "version" }, `lxp-esphome ${globalThis.LXP_VERSION}`));
+}
+if (globalThis.LXP_BACKUP) {
+  try {
+    const { startBackup } = await import("/webui/backup.js");
+    backup = startBackup({
+      html, post, readOnly: globalThis.LXP_READ_ONLY, version: globalThis.LXP_VERSION,
+      // Job 0 is none: this only checks the password.
+      signIn: async () => password !== null || ask(() => "Reading and writing registers needs the password.", "Continue",
+        () => "/webui/job?job=0"),
+    });
+    overview.after(backup);
+  } catch (error) {
+    console.error("No backup page:", error);
+  }
 }
 const list = app.shadowRoot.querySelector("esp-entity-table");
 await list.updateComplete;

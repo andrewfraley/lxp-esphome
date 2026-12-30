@@ -96,25 +96,45 @@ bool LxpWebUi::canHandle(AsyncWebServerRequest *request) const {
   // web_server only changes something on a POST.  Take the ones without the password, to refuse them,
   // and leave it the rest.
   if (request->method() == HTTP_POST)
+#ifdef LXP_WEBUI_BACKUP
+    return url == "/webui/clock" || url == "/webui/registers" || url == "/webui/job" || !this->is_allowed_(request);
+#else
     return url == "/webui/clock" || !this->is_allowed_(request);
+#endif
   if (request->method() != HTTP_GET)
     return false;
+#ifdef LXP_WEBUI_BACKUP
+  if (url == "/webui/backup.js")
+    return true;
+#endif
   return url == "/webui/app.js" || url == "/webui/webui.js" || url == "/webui/colors.css" || url == "/webui/live" ||
          url == "/webui/history";
 }
 
 void LxpWebUi::handleRequest(AsyncWebServerRequest *request) {
+  char buffer[AsyncWebServerRequest::URL_BUF_SIZE];
+  StringRef url = request->url_to(buffer);
   if (request->method() == HTTP_POST) {
-    if (this->is_allowed_(request)) {
-      this->set_clock_(request);
-    } else {
+    if (!this->is_allowed_(request)) {
       // Not requestAuthentication(): the browser would then show a login of its own over the page's.
       request->send(401);
+#ifdef LXP_WEBUI_BACKUP
+    } else if (url == "/webui/registers") {
+      this->start_job_(request);
+    } else if (url == "/webui/job") {
+      this->send_job_(request);
+#endif
+    } else {
+      this->set_clock_(request);
     }
     return;
   }
-  char buffer[AsyncWebServerRequest::URL_BUF_SIZE];
-  StringRef url = request->url_to(buffer);
+#ifdef LXP_WEBUI_BACKUP
+  if (url == "/webui/backup.js") {
+    this->send_gzip_(request, "text/javascript", LXP_WEBUI_BACKUP_SCRIPT, LXP_WEBUI_BACKUP_SCRIPT_SIZE);
+    return;
+  }
+#endif
   if (url == "/webui/app.js") {
     this->send_gzip_(request, "text/javascript", LXP_WEBUI_APP, LXP_WEBUI_APP_SIZE);
   } else if (url == "/webui/webui.js") {
@@ -202,6 +222,101 @@ void LxpWebUi::set_clock_(AsyncWebServerRequest *request) {
   });
   request->send(200);
 }
+
+#ifdef LXP_WEBUI_BACKUP
+// ?job=<number>&op=read&space=<holding or input>&start=&count=, or ?job=<number>&op=write&reg=&from=&to=.  The page picks
+// the number.  The same one again is the same job, sent twice because the first answer got lost.
+void LxpWebUi::start_job_(AsyncWebServerRequest *request) {
+  // -1 for anything but a number up to max.
+  auto number = [request](const char *name, uint32_t max) -> int64_t {
+    const std::string text = request->arg(name).c_str();
+    if (text.empty() || text.size() > 10 || text.find_first_not_of("0123456789") != std::string::npos)
+      return -1;
+    const uint64_t value = strtoull(text.c_str(), nullptr, 10);
+    return value <= max ? static_cast<int64_t>(value) : -1;
+  };
+  const int64_t id = number("job", UINT32_MAX);
+  const std::string op = request->arg("op").c_str(), space = request->arg("space").c_str();
+  const bool write = op == "write";
+  const int64_t start = number("start", 0xFFFF), count = number("count", 125);
+  const int64_t reg = number("reg", 0xFFFF), from = number("from", 0xFFFF), to = number("to", 0xFFFF);
+  const bool valid = write ? reg >= 0 && from >= 0 && to >= 0
+                           : op == "read" && (space == "holding" || space == "input") && start >= 0 && count >= 1 &&
+                                 start + count <= 0x10000;
+  if (id < 1 || !valid) {
+    request->send(400);
+    return;
+  }
+  bool ours, busy;
+  {
+    LockGuard guard(this->lock_);
+    ours = this->job_.id == id;
+    busy = this->job_.busy && millis() - this->job_.started < JOB_TIMEOUT_MS;
+    if (!ours && !busy) {
+      this->job_ = Job{};
+      this->job_.id = id;
+      this->job_.busy = true;
+      this->job_.started = millis();
+    }
+  }
+  if (!ours && busy) {
+    request->send(409);
+    return;
+  }
+  if (!ours) {
+    // The automations have to run in the main loop.
+    const bool holding = space == "holding";
+    this->defer([this, write, holding, start, count, reg, from, to]() {
+      if (write) {
+        this->write_trigger_.trigger(reg, from, to);
+      } else {
+        this->read_trigger_.trigger(holding, start, count);
+      }
+    });
+  }
+  request->send(200);
+}
+
+void LxpWebUi::finish_job(int code, const char *why, const std::vector<uint16_t> &words) {
+  LockGuard guard(this->lock_);
+  if (!this->job_.busy)
+    return;
+  this->job_.code = code;
+  this->job_.why = why == nullptr ? "" : why;
+  this->job_.words = words;
+  this->job_.busy = false;
+}
+
+// {"state":"busy"}, {"state":"none"} for a number that isn't the last job's, such as after a reboot, or
+// {"state":"done","code":0,"why":"","words":[...]}.
+void LxpWebUi::send_job_(AsyncWebServerRequest *request) {
+  const uint32_t id = strtoul(request->arg("job").c_str(), nullptr, 10);
+  Job job;
+  {
+    LockGuard guard(this->lock_);
+    job = this->job_;
+  }
+  std::string json;
+  if (id == 0 || job.id != id) {
+    json = "{\"state\":\"none\"}";
+  } else if (job.busy) {
+    json = "{\"state\":\"busy\"}";
+  } else {
+    json.reserve(64 + job.why.size() + job.words.size() * 6);
+    // why is always one of our own texts, without quotes.
+    json = "{\"state\":\"done\",\"code\":" + std::to_string(job.code) + ",\"why\":\"" + job.why + "\",\"words\":[";
+    for (size_t i = 0; i < job.words.size(); i++) {
+      if (i != 0)
+        json += ',';
+      json += std::to_string(job.words[i]);
+    }
+    json += "]}";
+  }
+  auto *response = request->beginResponse(200, "application/json", json);
+  response->addHeader("Cache-Control", "no-store");
+  request->send(response);
+}
+#endif
 
 // Little-endian: uint32 seconds since the newest sample, uint16 seconds per sample, uint16 number of
 // samples, then the samples, oldest first.  No clock is needed: the browser counts back from now.

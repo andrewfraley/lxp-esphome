@@ -1,0 +1,106 @@
+# EXPERIMENTAL, and off unless dongle.yaml sets experimental_backup_restore: true.  Adds a Backup page to the web
+# interface: it downloads every register as a file, compares such a file with the inverter, and writes back the settings
+# you tick, in the order that the inverter needs.  docs/DETAILS.md (Backup and restore) says how to use it.
+#
+# Nobody has restored a real unit with it yet: the write order comes from running the factory firmware in emulation
+# (lxp-firmware/docs/wiring/ARM-UART5-dongle/write-order.md).
+#
+# How it fits together: webui/backup.js in the browser does all the thinking.  Here are only its two requests, which
+# lxp_webui passes on after checking the password: read some registers, and write one.  So nothing has to be kept
+# on the dongle, and a restore that is cut off goes on by comparing the file again.
+# webui/restore/<model>.json has what the page knows about each setting (tools/restore_data.py).  The GridBOSS has none,
+# so it gets the backup and the comparison only.
+
+lxp_webui:
+  backup:
+    model: ${model}
+    script: ${webui_common_dir}/webui/backup.js
+    data: ${webui_common_dir}/webui/restore
+    on_read:
+      - script.execute: {id: backup_read, holding: !lambda 'return holding;', start: !lambda 'return start;', count: !lambda 'return count;'}
+    on_write:
+      - script.execute: {id: backup_write, reg: !lambda 'return reg;', from: !lambda 'return from;', to: !lambda 'return to;'}
+
+script:
+  - id: backup_read
+    mode: parallel
+    parameters:
+      holding: bool
+      start: int
+      count: int
+    then:
+      - modbus_client.send:
+          modbus_id: modbus_inverter_1
+          address: ${modbus_address}
+          pdu: !lambda |-
+            return modbus::helpers::create_read_pdu(holding ? modbus::FunctionCode::READ_HOLDING_REGISTERS
+                                                            : modbus::FunctionCode::READ_INPUT_REGISTERS, start, count);
+          on_response:
+            - lambda: |-
+                id(backup_retries) = 0;
+                std::vector<uint16_t> words;
+                for (size_t i = 2; i + 1 < response.size(); i += 2) words.push_back((response[i] << 8) | response[i + 1]);
+                // Shorter than asked for would put every later register in the wrong place.
+                const bool whole = words.size() == (size_t) ((request[3] << 8) | request[4]);
+                id(lxp_web).finish_job(whole ? 0 : -1, whole ? nullptr : "the reply was cut off", words);
+          on_error:
+            - lambda: |-
+                id(backup_retries) = 0;
+                id(lxp_web).finish_job((int) exception_code, nullptr, {});
+          on_no_response: !lambda |-
+            if (id(backup_retries)++ < 4) return true;
+            id(backup_retries) = 0;
+            id(lxp_web).finish_job(-1, "no reply", {});
+            return false;
+          on_not_sent:
+            - lambda: 'id(lxp_web).finish_job(-1, "not sent", {});'
+  # Write one register, unless it isn't `from` any more: the page made `to` from that, so another setting in the same
+  # register would go back to its old value.  Then read it again, as the inverter also acknowledges values that it
+  # doesn't keep.
+  - id: backup_write
+    mode: parallel
+    parameters:
+      reg: int
+      from: int
+      to: int
+    then:
+      - lambda: 'id(backup_job) = {reg, from, to};'
+      - modbus_client.send:
+          modbus_id: modbus_inverter_1
+          address: ${modbus_address}
+          pdu: !lambda |-
+            return modbus::helpers::create_read_pdu(modbus::FunctionCode::READ_HOLDING_REGISTERS, reg, 1);
+          on_response:
+            - lambda: |-
+                id(backup_retries) = 0;
+                if (response.size() < 4) { id(lxp_web).finish_job(-1, "the reply was cut off", {}); return; }
+                const uint16_t now = (response[2] << 8) | response[3];
+                const auto [reg, from, to] = id(backup_job);
+                if (now != from) { id(lxp_web).finish_job(-1, "changed", {now}); return; }
+                id(write_result) = [](int written, int code, const char *why) {
+                  if (written != id(backup_job)[0]) return;  // someone else's, at the same time
+                  id(write_result) = nullptr;
+                  // After no reply it may have been written all the same, but then a read rarely gets one either.
+                  if (code == 0) id(backup_read).execute(true, written, 1);
+                  else id(lxp_web).finish_job(code, why, {});
+                };
+                id(write_holding).execute(reg, to);
+          on_error:
+            - lambda: |-
+                id(backup_retries) = 0;
+                id(lxp_web).finish_job(-1, "it can't be read", {});
+          on_no_response: !lambda |-
+            if (id(backup_retries)++ < 4) return true;
+            id(backup_retries) = 0;
+            id(lxp_web).finish_job(-1, "no reply", {});
+            return false;
+          on_not_sent:
+            - lambda: 'id(lxp_web).finish_job(-1, "not sent", {});'
+
+globals:
+  # The register being written: number, what it was, what it should be.
+  - id: backup_job
+    type: std::array<int, 3>
+  - id: backup_retries
+    type: int
+    initial_value: '0'

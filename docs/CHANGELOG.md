@@ -6,6 +6,13 @@ interface, in Home Assistant's device info and in the log.  Dates are when the v
 ⚠️ marks a change that you may have to act on, such as an entity that was removed or replaced.
 Versions like FAAB-20xx are the inverter's own firmware, shown in *Firmware version*.
 
+## 1.20 (2026-12-30)
+
+* All models: an experimental [backup and restore](DETAILS.md#backup-and-restore), as a *Backup* tab in the web interface.  It saves every
+  register to a file, and shows what differs between a file and the inverter.  On all but the GridBOSS it can also write back the settings
+  you tick, a stage at a time in the order that the inverter needs.  Off unless you set `experimental_backup_restore: true`.  Not
+  tried on a real inverter.
+
 ## 1.19 (2026-12-29)
 
 * XR 60: fixed the battery packs on inverter firmware FCAA-08xx (such as FCAA-080B), where they would have been mixed up or
