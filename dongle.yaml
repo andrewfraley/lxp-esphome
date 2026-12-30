@@ -77,7 +77,7 @@ substitutions:
   # refuse those changes while the protection is on.  Read "Arc-fault guard" in docs/DETAILS.md first.
   experimental_arc_fault_guard: false
 
-  # EXPERIMENTAL, and never tried on a real unit.  Adds a Backup page to the web page: it saves every register to a file,
+  # EXPERIMENTAL, and only tried on a real 12000XP so far.  Adds a Backup page to the web page: it saves every register to a file,
   # compares a file with the inverter, and can write back the settings you tick, a stage at a time.  It needs
   # web_interface: true.  Read "Backup and restore" in docs/DETAILS.md before you write anything.
   experimental_backup_restore: false

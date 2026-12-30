@@ -2,8 +2,9 @@
 # interface: it downloads every register as a file, compares such a file with the inverter, and writes back the settings
 # you tick, in the order that the inverter needs.  docs/DETAILS.md (Backup and restore) says how to use it.
 #
-# Nobody has restored a real unit with it yet: the write order comes from running the factory firmware in emulation
-# (lxp-firmware/docs/wiring/ARM-UART5-dongle/write-order.md).
+# Backup and restore have been tried on a real 12000XP, with a few settings, and on no other model.  The write order comes
+# from running the factory firmware in emulation (lxp-firmware/docs/wiring/ARM-UART5-dongle/write-order.md).
+# A restore doesn't check values against our entities' ranges (docs/MAPPING.md, Open questions).
 #
 # How it fits together: webui/backup.js in the browser does all the thinking.  Here are only its two requests, which
 # lxp_webui passes on after checking the password: read some registers, and write one.  So nothing has to be kept

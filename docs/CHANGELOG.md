@@ -6,6 +6,12 @@ interface, in Home Assistant's device info and in the log.  Dates are when the v
 ⚠️ marks a change that you may have to act on, such as an entity that was removed or replaced.
 Versions like FAAB-20xx are the inverter's own firmware, shown in *Firmware version*.
 
+## 1.23 (2026-12-30)
+
+* All models with the experimental [backup and restore](DETAILS.md#backup-and-restore): the *Backup* tab now says, before you write anything,
+  that a restore doesn't check values against the ranges that you're held to when you change a setting by hand.  The restore itself
+  works as before.  It has now been tried on a real 12000XP, where the backup and the restore of a few settings worked.
+
 ## 1.22 (2026-12-30)
 
 * All models: the tabs and topics of the web interface can be clicked right away.  While the page was still loading they flickered,

@@ -375,8 +375,9 @@ export function startBackup({ html, post, signIn, readOnly, version }) {
       html("h2", {}, data ? "Compare and restore" : "Compare"),
       html("p", {}, data ? "Shows what differs from a backup. Nothing is written until you tick it and confirm."
         : "Shows what differs from a backup. The GridBOSS's settings can't be restored from here yet."),
-      ...(data ? [html("p", { class: "warn" }, "Experimental: nobody has restored a real inverter with this yet. Download a backup "
-        + "of how it is now first, so you can go back.")] : []),
+      ...(data ? [html("p", { class: "warn" }, `Experimental: ${globalThis.LXP_MODEL === "12000xp"
+        ? "only a few settings have been restored on a real 12000XP so far." : "only tried on a real 12000XP so far, not on this model."} `
+        + "Download a backup of how it is now first, so you can go back.")] : []),
       picker),
     status, problem, result);
 
@@ -443,6 +444,10 @@ export function startBackup({ html, post, signIn, readOnly, version }) {
     update();
   }
 
+  // An open question in docs/MAPPING.md: whether to check, and against which range.
+  const UNCHECKED = "Restoring doesn't check values against the ranges that these settings have elsewhere in this interface and in "
+    + "Home Assistant. A value above or below them is written as it is in the file, so check each one yourself.";
+
   // Asks once more, with the warnings to tick off one by one.
   function confirmWrites(rows) {
     const warnings = [...new Set(rows.flatMap(warningsOf))];
@@ -458,6 +463,7 @@ export function startBackup({ html, post, signIn, readOnly, version }) {
     const dialog = html("dialog", { class: "wide", "aria-label": "Confirm" },
       html("p", {}, `Change ${plural(rows.length, "setting")} on the ${unit}?`),
       html("ul", {}, ...rows.map(row => html("li", {}, `${row.n}: ${format(row, row.from)} → `, html("b", {}, format(row, row.to))))),
+      html("p", { class: "warn" }, UNCHECKED),
       ...boxes.map((box, i) => html("label", { class: "check warn" }, box, warnings[i])),
       html("div", {}, no, yes));
     page.append(dialog);
@@ -628,6 +634,7 @@ export function startBackup({ html, post, signIn, readOnly, version }) {
         + `refused until another is set, and some restart the ${unit}. Finish one stage at a time. After each, everything `
         + "is read and compared again. If you're cut off, or have to load this page again, just pick the same file: only "
         + "what still differs is left."),
+      html("p", { class: "warn" }, UNCHECKED),
       html("p", {}, `With ${unit}s in parallel, many settings are copied to the others at once. Restore one, then compare the next.`));
     }
     if (data && then !== here) {
