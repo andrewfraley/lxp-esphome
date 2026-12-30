@@ -6,6 +6,13 @@ interface, in Home Assistant's device info and in the log.  Dates are when the v
 ⚠️ marks a change that you may have to act on, such as an entity that was removed or replaced.
 Versions like FAAB-20xx are the inverter's own firmware, shown in *Firmware version*.
 
+## 1.21 (2026-12-30)
+
+* All models: three new diagnostic entities about the board that runs this firmware.  *Board firmware version* is the version of this
+  project (*Firmware version* is still the inverter's own), *Board boot time* is when the board last started, and *Board free memory* is
+  how much of its internal memory is free.  In the web interface they are under System > Device.
+  *Board boot time* stays unknown until the board has the time from a time server.
+
 ## 1.20 (2026-12-30)
 
 * All models: an experimental [backup and restore](DETAILS.md#backup-and-restore), as a *Backup* tab in the web interface.  It saves every

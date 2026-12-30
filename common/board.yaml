@@ -1,0 +1,45 @@
+# The board the firmware runs on, not the inverter: its version, when it started and how much memory is free.
+# The Wi-Fi signal is in wifi_network.yaml.  Every model publishes these, the same way.
+
+sensor:
+  - platform: template
+    # Of the internal memory that programs can use for data.
+    id: board_memory_free
+    name: "Board free memory"
+    icon: mdi:percent
+    unit_of_measurement: '%'
+    state_class: measurement
+    accuracy_decimals: 1
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: |-
+      const uint32_t caps = MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT;
+      return 100.0f * heap_caps_get_free_size(caps) / heap_caps_get_total_size(caps);
+
+text_sensor:
+  - platform: template
+    # Ours, from project: version: in core.yaml.  The inverter's own is "Firmware version".
+    id: board_version
+    name: "Board firmware version"
+    icon: mdi:chip
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: 'return {ESPHOME_PROJECT_VERSION};'
+  - platform: template
+    # The time it started, which Home Assistant can show as an uptime.  A text sensor, because a sensor's value
+    # is a 32-bit float, which rounds today's times to the nearest 128 seconds.  Unknown until the board has the
+    # time.  After that it changes only when the clock turns out to be off, so it doesn't fill the history.
+    id: board_boot_time
+    name: "Board boot time"
+    icon: mdi:timer-outline
+    device_class: timestamp
+    update_interval: 10s
+    entity_category: diagnostic
+    lambda: |-
+      static time_t published = 0;
+      if (!id(sntp_time).now().is_valid()) return {};
+      // Not millis(), which starts again at 0 after 49 days.
+      const time_t started = id(sntp_time).timestamp_now() - esp_timer_get_time() / 1000000;
+      if (std::abs(started - published) <= 10) return {};
+      published = started;
+      return ESPTime::from_epoch_utc(started).strftime("%Y-%m-%dT%H:%M:%S+00:00");

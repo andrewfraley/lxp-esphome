@@ -128,6 +128,8 @@ BAT COM:
   `web_password` before the first change.
 * **In Home Assistant:** the device shows up as discovered under Settings > Devices & services.  Add it
   with the `api_key` from your `secrets.yaml`.
+  For a 12000XP there is a ready-made dashboard in
+  [examples/home-assistant-dashboard-12000xp.yaml](examples/home-assistant-dashboard-12000xp.yaml).
 
 ## Options
 

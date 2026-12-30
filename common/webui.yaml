@@ -710,6 +710,9 @@ lxp_webui:
             - 'Serial number'
             - 'Firmware version'
             - 'Wi-Fi signal'
+            - 'Board firmware version'
+            - 'Board boot time'
+            - 'Board free memory'
         - title: Setup
           names:
             - 'Standby'
