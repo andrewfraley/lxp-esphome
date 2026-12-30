@@ -398,7 +398,7 @@ It's off unless you set `experimental_arc_fault_guard: true` in `dongle.yaml` an
 
 ## Backup and restore
 
-⚠️ **Experimental, and only tried on a real 12000XP so far.**  There, the backup works, and a restore found and wrote back what had
+⚠️ **Experimental, and only tried on a real 12000XP so far, with firmware ceaa-0202.**  There, the backup works, and a restore found and wrote back what had
 changed: *AC couple* on and off, CT offsets and *Generator input power limit*.  Other settings haven't been tried on it, and
 nobody has tried the other models.
 
@@ -427,8 +427,8 @@ It's off unless you set `experimental_backup_restore: true` in `dongle.yaml` and
 * **It stops at the first setting that the inverter refuses**, and says which.  Some are only taken in standby, which stops the
   inverter.  The page says so, and leaves that to you.
 * ⚠️ **Ranges aren't checked.**  A restore writes the value in the file, even one that you couldn't enter by hand.  On the 12000XP it
-  wrote back a *Generator input power limit* of 18000 W without a warning, where the entity stops at 15000 W.  Only the inverter itself
-  may refuse a value, so check each one before you write it.  Whether to change this is an [open question](MAPPING.md#open-questions).
+  wrote back a *Generator input power limit* of 18000 W without a warning, where the entity stops at 15000 W.  That was the default of its
+  firmware, ceaa-0202; ceaa-07xx refuses more than 15000 W.  Only the inverter itself may refuse a value, so check each one before you write it.  Whether to change this is an [open question](MAPPING.md#open-questions).
 * **Another inverter's backup** works only on the same model, and has to be confirmed.  If the firmware differs, settings that we know
   changed between the two versions are left out.
 * **Never restored**, but listed under *Not restored*: anything that isn't a setting in this firmware, the serial number, commands, and

@@ -10,7 +10,7 @@ Versions like FAAB-20xx are the inverter's own firmware, shown in *Firmware vers
 
 * All models with the experimental [backup and restore](DETAILS.md#backup-and-restore): the *Backup* tab now says, before you write anything,
   that a restore doesn't check values against the ranges that you're held to when you change a setting by hand.  The restore itself
-  works as before.  It has now been tried on a real 12000XP, where the backup and the restore of a few settings worked.
+  works as before.  It has now been tried on a real 12000XP (ceaa-0202), where the backup and the restore of a few settings worked.
 
 ## 1.22 (2026-12-30)
 

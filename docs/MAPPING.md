@@ -1150,13 +1150,14 @@ Fields rated high or very high that a model doesn't publish are in
 - **6000XP fault and warning names:** IR 60-63 have no 6000XP per-bit table, so
   `FaultCode_human` / `WarningCode_human` list codes only.
 - **Restore doesn't check our ranges:** `experimental_backup_restore` writes what the file has, past an
-  entity's `min_value` and `max_value`. Seen on a real 12000XP (2026-12): a backup with *Generator input
+  entity's `min_value` and `max_value`. Seen on a real 12000XP with ceaa-0202 (2026-12): a backup with *Generator input
   power limit* (HR 177) at the default of 18000 W was restored without a warning, though the entity
   stops at 15000 W. Should a restore warn, refuse or clamp? Clamping means that a backup no longer
   restores to what it was, and a value over our range can be the inverter's own default, as here.
   `common/webui/restore/` has no ranges yet, so `tools/restore_data.py` would have to add them. Until
-  then the Backup page says that ranges aren't checked. Also to confirm: which firmware that unit has.
-  Our notes say that ceaa-07xx refuses more than 15000 W, and only older ones take 18000 W.
+  then the Backup page says that ranges aren't checked. The right range can also depend on the
+  firmware: before ceaa-07xx the inverter takes up to 18000 W here, and ceaa-07xx itself refuses
+  more than 15000 W.
 
 ### Settled since the first draft
 
